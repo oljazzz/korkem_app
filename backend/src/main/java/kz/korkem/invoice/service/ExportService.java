@@ -38,7 +38,7 @@ public class ExportService {
     static final int MAX_ROWS = 20_000;
 
     /** A file to download: the suggested name (without extension) and the .xlsx bytes. */
-    public record File(String name, byte[] content) {}
+    public record File(String name, byte[] content, int rows) {}
 
     private final InvoiceService invoices;
     private final ClientActivityService activity;
@@ -71,7 +71,7 @@ public class ExportService {
             due = due.add(i.due());
         }
         t.totals(null, null, m("export.total", items.size()), null, total, paid, due, null);
-        return new File(m("export.invoices.file", today()), t.toBytes());
+        return new File(m("export.invoices.file", today()), t.toBytes(), t.size());
     }
 
     /** Every client that owes money, largest debt first. */
@@ -88,7 +88,7 @@ public class ExportService {
         debts.debtors().forEach(d -> t.row(d.client().name(), d.client().phone(), d.client().city(),
                 d.client().address(), nonZero(d.client().openingDebt()), d.debt()));
         t.totals(m("export.total", debts.debtors().size()), null, null, null, null, debts.total());
-        return new File(m("export.debtors.file", today()), t.toBytes());
+        return new File(m("export.debtors.file", today()), t.toBytes(), t.size());
     }
 
     /** The price list: one row per product, or per active colour of a product with colours. */
@@ -111,7 +111,7 @@ public class ExportService {
                 colours.forEach(v -> t.row(p.categoryName(), p.name(), v.name(), pack, v.price() != null ? v.price() : p.price()));
             }
         }
-        return new File(m("export.prices.file", today()), t.toBytes());
+        return new File(m("export.prices.file", today()), t.toBytes(), t.size());
     }
 
     /** The "sold products" report with the screen's filters. */
@@ -132,7 +132,7 @@ public class ExportService {
         t.totals(m("export.total", report.rows().size()), null, report.totalQuantity(), null, report.total(), report.vat(),
                 report.invoiceCount());
         return new File(m("export.sales.file", report.from() == null ? today() : report.from(),
-                report.to() == null ? today() : report.to()), t.toBytes());
+                report.to() == null ? today() : report.to()), t.toBytes(), t.size());
     }
 
     /** The reconciliation statement's figures (the signed paper is the printed page). */
@@ -152,7 +152,7 @@ public class ExportService {
         t.row(null, m("export.act.turnover"), act.debit(), act.credit());
         t.totals(act.to(), m("export.act.closing"), act.closing().signum() >= 0 ? act.closing() : null,
                 act.closing().signum() < 0 ? act.closing().negate() : null);
-        return new File(m("export.act.file", act.client().name(), act.from(), act.to()), t.toBytes());
+        return new File(m("export.act.file", act.client().name(), act.from(), act.to()), t.toBytes(), t.size());
     }
 
     private String document(Entry e) {

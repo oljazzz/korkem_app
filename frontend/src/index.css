@@ -1206,6 +1206,7 @@ html.has-sheet, html.has-sheet body { overflow: hidden; }
 /* Login events in the audit log */
 .status--audit-login { background: var(--brand-soft); color: var(--brand); }
 .status--audit-login_failed { background: var(--danger-soft); color: var(--danger); }
+.status--audit-export { background: var(--info-soft); color: var(--info); }
 .status--audit-logout_all { background: var(--warning-soft); color: var(--text); }
 .status--audit-logout_all::before { background: var(--warning); }
 

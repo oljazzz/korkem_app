@@ -3,6 +3,8 @@ package kz.korkem.invoice.service;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Optional;
+import java.util.UUID;
 import kz.korkem.invoice.entities.AppUser;
 import kz.korkem.invoice.properties.AuthProperties;
 import kz.korkem.invoice.properties.JwtProperties;
@@ -26,6 +28,8 @@ public class TokenService {
 
     /** The account the token belongs to. Logins can be renamed or reused by someone else; ids never are. */
     public static final String USER_ID = "uid";
+    /** The session, the same in every renewed token; signing out revokes it. */
+    public static final String SESSION_ID = "sid";
     public static final String VERSION = "ver";
     static final String AUTH_TIME = "auth_time";
     public static final String REMEMBER = "rem";
@@ -41,16 +45,16 @@ public class TokenService {
     /** A new session, starting now. */
     public Session start(AppUser user, boolean remember) {
         Instant now = clock.instant();
-        return issue(user.getId(), user.getUsername(), user.getTokenVersion(), now, now.plus(jwtProps.ttlHours(), ChronoUnit.HOURS),
+        return issue(UUID.randomUUID(), user.getId(), user.getUsername(), user.getTokenVersion(), now, now.plus(jwtProps.ttlHours(), ChronoUnit.HOURS),
                 remember);
     }
 
     /** The same session with its idle time reset, or null when it cannot be extended any further. */
     public Session renew(Jwt jwt) {
         Instant authTime = Instant.ofEpochSecond(number(jwt, AUTH_TIME, jwt.getIssuedAt().getEpochSecond()));
-        Instant endsAt = authTime.plus(jwtProps.ttlHours(), ChronoUnit.HOURS);
+        Instant endsAt = endsAt(jwt);
         if (jwt.getExpiresAt() != null && !jwt.getExpiresAt().isBefore(endsAt)) return null;
-        return issue(userId(jwt), jwt.getSubject(), (int) number(jwt, VERSION, 0), authTime, endsAt,
+        return issue(sessionId(jwt).orElseThrow(), userId(jwt), jwt.getSubject(), (int) number(jwt, VERSION, 0), authTime, endsAt,
                 Boolean.TRUE.equals(jwt.getClaimAsBoolean(REMEMBER)));
     }
 
@@ -64,7 +68,22 @@ public class TokenService {
         return number(jwt, USER_ID, 0);
     }
 
-    private Session issue(long userId, String username, int version, Instant authTime, Instant endsAt, boolean remember) {
+    /** The session a JWT belongs to; empty for tokens from before sessions had ids. */
+    public static Optional<UUID> sessionId(Jwt jwt) {
+        try {
+            return Optional.ofNullable(jwt.getClaimAsString(SESSION_ID)).map(UUID::fromString);
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    /** When the session of {@code jwt} ends for good, however often it is renewed. */
+    public Instant endsAt(Jwt jwt) {
+        return Instant.ofEpochSecond(number(jwt, AUTH_TIME, jwt.getIssuedAt().getEpochSecond()))
+                .plus(jwtProps.ttlHours(), ChronoUnit.HOURS);
+    }
+
+    private Session issue(UUID sid, long userId, String username, int version, Instant authTime, Instant endsAt, boolean remember) {
         Instant now = clock.instant();
         Instant exp = authProps.idleMinutes() > 0 ? min(now.plus(authProps.idleMinutes(), ChronoUnit.MINUTES), endsAt) : endsAt;
         JwtClaimsSet claims = JwtClaimsSet.builder()
@@ -72,6 +91,7 @@ public class TokenService {
                 .subject(username)
                 .issuedAt(now)
                 .expiresAt(exp)
+                .claim(SESSION_ID, sid.toString())
                 .claim(USER_ID, userId)
                 .claim(VERSION, version)
                 .claim(AUTH_TIME, authTime.getEpochSecond())

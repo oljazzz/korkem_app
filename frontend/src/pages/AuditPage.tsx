@@ -11,9 +11,9 @@ import { fmtDate, fmtMoney } from '../lib/format'
 import { useList } from '../lib/useList'
 import { useTranslation } from 'react-i18next'
 
-const ACTIONS: AuditAction[] = ['CREATE', 'UPDATE', 'DELETE', 'MERGE', 'LOGIN', 'LOGIN_FAILED', 'LOGOUT_ALL']
+const ACTIONS: AuditAction[] = ['CREATE', 'UPDATE', 'DELETE', 'MERGE', 'LOGIN', 'LOGIN_FAILED', 'LOGOUT_ALL', 'EXPORT']
 /** Shown in full; for the rest (a created or deleted record's whole state) the fields fold away. */
-const INLINE: AuditAction[] = ['UPDATE', 'MERGE', 'LOGIN', 'LOGIN_FAILED', 'LOGOUT_ALL']
+const INLINE: AuditAction[] = ['UPDATE', 'MERGE', 'LOGIN', 'LOGIN_FAILED', 'LOGOUT_ALL', 'EXPORT']
 const TYPES: AuditEntityType[] = ['INVOICE', 'PAYMENT', 'CLIENT', 'PRODUCT', 'CATEGORY', 'USER', 'SETTINGS']
 /** Fields holding money; shown with thousands separators. */
 const MONEY = new Set(['total', 'amount', 'price', 'openingDebt'])

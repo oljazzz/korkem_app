@@ -6,8 +6,10 @@ public enum AuditAction {
     /** Two clients became one, or several products became one product with colours. */
     MERGE,
     LOGIN,
-    /** A wrong password, unknown login or disabled user; these are what throttling counts. */
+    /** A wrong password, unknown login or disabled user. */
     LOGIN_FAILED,
     /** Every session of the user was ended (tokens revoked). */
-    LOGOUT_ALL
+    LOGOUT_ALL,
+    /** A list or report was downloaded as a file. */
+    EXPORT
 }

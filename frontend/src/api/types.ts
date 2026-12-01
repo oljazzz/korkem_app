@@ -317,7 +317,7 @@ export interface Dashboard {
   lastInvoiceAt: string | null
 }
 
-export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE' | 'MERGE' | 'LOGIN' | 'LOGIN_FAILED' | 'LOGOUT_ALL'
+export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE' | 'MERGE' | 'LOGIN' | 'LOGIN_FAILED' | 'LOGOUT_ALL' | 'EXPORT'
 export type AuditEntityType = 'INVOICE' | 'PAYMENT' | 'CLIENT' | 'PRODUCT' | 'CATEGORY' | 'USER' | 'SETTINGS'
 
 /** One field's change: `old` is missing on creation, `new` on deletion. */

@@ -14,10 +14,11 @@ trap 'rm -f "$OUT.part"; docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
 fail() { echo "Қате: $1 Көшірме сақталған жоқ."; exit 1; }
 G=(gcloud --project "$1" --quiet)
 
+# The server's own role may not read everything, so this connects as the owner of the tables.
 # Where the database is: from the running service, so there is nothing to keep in sync
 ENV=$("${G[@]}" run services describe korkem --region europe-west1 --format=json) || fail "Cloud Run сервисі оқылмады."
 get() { python3 -I -c 'import json,sys; print(next(e.get("value","") for e in json.load(sys.stdin)["spec"]["template"]["spec"]["containers"][0]["env"] if e["name"]==sys.argv[1]))' "$1" <<<"$ENV"; }
-URL=$(get DB_URL) PGUSER=$(get DB_USER)
+URL=$(get DB_URL) PGUSER=$(get DB_OWNER 2>/dev/null || get DB_USER)
 URL=${URL#jdbc:postgresql://}; PGHOST=${URL%%/*}; PGDATABASE=${URL#*/}; PGDATABASE=${PGDATABASE%%\?*}
 PGPASSWORD=$("${G[@]}" secrets versions access latest --secret korkem-db-password) || fail "Құпиясөз Secret Manager-ден оқылмады."
 export PGHOST PGUSER PGDATABASE PGPASSWORD PGPORT=${PGPORT:-5432} PGSSLMODE=${PGSSLMODE:-verify-full} PGSSLROOTCERT=/ca.pem PGCONNECT_TIMEOUT=60

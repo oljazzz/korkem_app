@@ -89,6 +89,12 @@ public class AuditService {
         write(action, type, id, label, facts(details));
     }
 
+    /** The current user downloaded a list or report; {@code details} say which part of it. */
+    @Transactional
+    public void exported(AuditEntityType type, Long id, String file, Snapshot details) {
+        write(AuditAction.EXPORT, type, id, file, facts(details));
+    }
+
     @Transactional(readOnly = true)
     public PageResponse<AuditEntryDto> search(AuditFilter filter, int page, int size) {
         int pageSize = PageResponse.clampSize(size);

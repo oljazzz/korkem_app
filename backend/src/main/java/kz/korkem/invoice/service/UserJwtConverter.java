@@ -3,6 +3,7 @@ package kz.korkem.invoice.service;
 import java.util.List;
 import kz.korkem.invoice.entities.AppUser;
 import kz.korkem.invoice.repository.AppUserRepository;
+import kz.korkem.invoice.repository.RevokedSessionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
@@ -27,12 +28,16 @@ public class UserJwtConverter implements Converter<Jwt, AbstractAuthenticationTo
     public static final String PASSWORD_CHANGE_REQUIRED = "PASSWORD_CHANGE_REQUIRED";
 
     private final AppUserRepository users;
+    private final RevokedSessionRepository revoked;
 
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
         AppUser user = users.findById(TokenService.userId(jwt))
                 .filter(AppUser::isActive)
                 .orElseThrow(() -> new InvalidBearerTokenException("User is unknown or disabled"));
+        if (TokenService.sessionId(jwt).filter(sid -> !revoked.isRevoked(sid)).isEmpty()) {
+            throw new InvalidBearerTokenException("Session has ended");
+        }
         if (TokenService.version(jwt) != user.getTokenVersion()) {
             throw new InvalidBearerTokenException("Session was revoked");
         }

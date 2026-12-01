@@ -1011,4 +1011,99 @@ class ApiIntegrationTest {
         mvc.perform(post("/api/invoices").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON).content(tooMany))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fields.lines").exists());
     }
+    private int tryLogin(String username, String password, String ip) throws Exception {
+        return mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}")
+                        .with(r -> { r.setRemoteAddr(ip); return r; }))
+                .andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    void guessingLocksOnlyWhereItComesFrom() throws Exception {
+        createUser(login(), "target1", "MANAGER");
+        java.util.List<Integer> known = new java.util.ArrayList<>(), unknown = new java.util.ArrayList<>();
+        for (int i = 0; i < 7; i++) {
+            known.add(tryLogin("target1", "wrong-" + i, "10.1.0.1"));
+            unknown.add(tryLogin("no-such-login", "wrong-" + i, "10.1.0.2"));
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of(401, 401, 401, 401, 401, 429, 429), known);
+        org.junit.jupiter.api.Assertions.assertEquals(known, unknown, "a login that does not exist must look the same");
+        // Spelling variants are the same login
+        org.junit.jupiter.api.Assertions.assertEquals(429, tryLogin(" TARGET1 ", "secret-123", "10.1.0.1"));
+        // The user, elsewhere, is not affected
+        org.junit.jupiter.api.Assertions.assertEquals(200, tryLogin("target1", "secret-123", "10.1.0.3"));
+        org.junit.jupiter.api.Assertions.assertEquals(0, jdbc.queryForObject(
+                "select count(*) from login_attempt where login_key like '%target1%' or login_key like '%no-such%'",
+                java.util.Map.of(), Integer.class), "what was typed is not stored");
+    }
+
+    @Test
+    void guessingSpreadOverManyIpsSparesTheUsersOwn() throws Exception {
+        createUser(login(), "target2", "MANAGER");
+        org.junit.jupiter.api.Assertions.assertEquals(200, tryLogin("target2", "secret-123", "10.2.0.1"));
+        for (int i = 0; i < 50; i++) tryLogin("target2", "wrong", "10.2.1." + (i / 5));
+        org.junit.jupiter.api.Assertions.assertEquals(429, tryLogin("target2", "wrong", "10.2.2.1"), "a fresh IP is refused");
+        org.junit.jupiter.api.Assertions.assertEquals(200, tryLogin("target2", "secret-123", "10.2.0.1"), "a known one is not");
+    }
+
+    @Test
+    void oneIpCannotTryManyLogins() throws Exception {
+        int allowed = 0;
+        for (int i = 0; i < 25; i++) if (tryLogin("spray-" + i, "Password123", "10.3.0.1") == 401) allowed++;
+        org.junit.jupiter.api.Assertions.assertEquals(20, allowed);
+    }
+
+    @Test
+    void parallelGuessesCannotExceedTheLimit() throws Exception {
+        createUser(login(), "target3", "MANAGER");
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(12)) {
+            var tasks = java.util.stream.IntStream.range(0, 24)
+                    .<java.util.concurrent.Callable<Integer>>mapToObj(i -> () -> tryLogin("target3", "wrong-" + i, "10.4.0.1")).toList();
+            int checked = 0;
+            for (var f : pool.invokeAll(tasks)) if (f.get() == 401) checked++;
+            org.junit.jupiter.api.Assertions.assertEquals(5, checked);
+        }
+    }
+
+    @Test
+    void successClearsTheCount() throws Exception {
+        createUser(login(), "target4", "MANAGER");
+        for (int round = 0; round < 3; round++) {
+            for (int i = 0; i < 4; i++) org.junit.jupiter.api.Assertions.assertEquals(401, tryLogin("target4", "wrong", "10.5.0.1"));
+            org.junit.jupiter.api.Assertions.assertEquals(200, tryLogin("target4", "secret-123", "10.5.0.1"));
+        }
+    }
+
+    @Test
+    void signingOutEndsTheSessionItself() throws Exception {
+        createUser(login(), "leaver1", "MANAGER");
+        String one = loginCookie("leaver1", "secret-123");
+        String other = loginCookie("leaver1", "secret-123");
+        mvc.perform(post("/api/auth/logout").cookie(new jakarta.servlet.http.Cookie("korkem_token", one))).andExpect(status().isNoContent());
+        mvc.perform(get("/api/clients").header("Authorization", "Bearer " + one)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/clients").header("Authorization", "Bearer " + other)).andExpect(status().isOk());
+        // Nothing to end is fine too
+        mvc.perform(post("/api/auth/logout").cookie(new jakarta.servlet.http.Cookie("korkem_token", one))).andExpect(status().isNoContent());
+        mvc.perform(post("/api/auth/logout").cookie(new jakarta.servlet.http.Cookie("korkem_token", "garbage"))).andExpect(status().isNoContent());
+        mvc.perform(post("/api/auth/logout").header("Authorization", "Bearer не токен")).andExpect(status().isNoContent());
+        mvc.perform(post("/api/auth/logout")).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void exportsAreAudited() throws Exception {
+        String admin = login();
+        createUser(admin, "taker1", "MANAGER");
+        String manager = login("taker1", "secret-123");
+        String clientId = extract(mvc.perform(post("/api/clients").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Экспорт аудиті\",\"openingDebt\":10}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "id");
+        for (String path : new String[] {"invoices", "debtors", "prices", "sales", "clients/" + clientId + "/reconciliation"}) {
+            mvc.perform(get("/api/export/" + path).header("Authorization", manager)).andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/audit").param("action", "EXPORT").param("username", "taker1").header("Authorization", admin))
+                .andExpect(jsonPath("$.total").value(5))
+                .andExpect(jsonPath("$.items[0].entityType").value("CLIENT"))
+                .andExpect(jsonPath("$.items[0].entityId").value(Integer.parseInt(clientId)))
+                .andExpect(jsonPath("$.items[*].changes.rows.new").value(hasSize(5)));
+    }
 }

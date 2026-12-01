@@ -1,10 +1,12 @@
 package kz.korkem.invoice.security;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import kz.korkem.invoice.properties.AuthProperties;
 import kz.korkem.invoice.service.TokenService.Session;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseCookie;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -26,6 +28,15 @@ public class SessionCookie {
     public String set(Session session) {
         Duration maxAge = session.remember() ? Duration.between(session.issuedAt(), session.endsAt()) : null;
         return cookie(session.token(), maxAge);
+    }
+
+    /** The session token a request carries (cookie or Authorization header), or null. */
+    public String token(HttpServletRequest request) {
+        try {
+            return new CookieOrHeaderTokenResolver(name()).read(request);
+        } catch (OAuth2AuthenticationException e) {
+            return null; // a malformed Authorization header
+        }
     }
 
     /** Set-Cookie value deleting the cookie. */

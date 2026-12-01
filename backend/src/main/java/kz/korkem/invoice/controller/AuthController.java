@@ -32,9 +32,10 @@ public class AuthController {
         return started(auth.login(req.username(), req.password(), Boolean.TRUE.equals(req.remember()), http.getRemoteAddr()));
     }
 
-    /** Ends this browser's session only; the token itself stays valid until it expires (see logout-all). */
+    /** Ends this session: its tokens stop working at once, copies included. Other devices stay signed in. */
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout() {
+    public ResponseEntity<Void> logout(HttpServletRequest http) {
+        auth.logout(cookie.token(http));
         return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie.clear()).build();
     }
 

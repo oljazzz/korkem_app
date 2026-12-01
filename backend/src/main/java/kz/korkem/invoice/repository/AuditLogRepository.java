@@ -46,37 +46,6 @@ public class AuditLogRepository {
                 .addValue("ip", cut(ip, 45)));
     }
 
-    /**
-     * When the {@code n}-th most recent failed login for this username happened, counting only
-     * failures after {@code since} and after the user's last successful login; null if there are fewer.
-     */
-    public Instant nthFailedLoginOfUser(String username, Instant since, int n) {
-        return nth("""
-                select at from audit_log
-                where action = 'LOGIN_FAILED' and lower(username) = lower(:key) and at >= :since
-                  and at > coalesce((select max(at) from audit_log
-                                     where action = 'LOGIN' and lower(username) = lower(:key)), '-infinity')
-                order by at desc offset :skip limit 1
-                """, username, since, n);
-    }
-
-    /** Like {@link #nthFailedLoginOfUser}, for every failure from one IP (successes do not reset it). */
-    public Instant nthFailedLoginFromIp(String ip, Instant since, int n) {
-        return nth("""
-                select at from audit_log
-                where action = 'LOGIN_FAILED' and ip = :key and at >= :since
-                order by at desc offset :skip limit 1
-                """, ip, since, n);
-    }
-
-    private Instant nth(String sql, String key, Instant since, int n) {
-        if (key == null) return null;
-        List<Instant> at = jdbc.query(sql, new MapSqlParameterSource()
-                        .addValue("key", key).addValue("since", Timestamp.from(since)).addValue("skip", n - 1),
-                (rs, i) -> rs.getTimestamp("at").toInstant());
-        return at.isEmpty() ? null : at.getFirst();
-    }
-
     private static String cut(String s, int max) {
         return s == null || s.length() <= max ? s : s.substring(0, max);
     }

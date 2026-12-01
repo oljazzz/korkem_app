@@ -22,6 +22,11 @@ public class CookieOrHeaderTokenResolver implements BearerTokenResolver {
         if (uri.endsWith("/api/auth/login") || uri.endsWith("/api/auth/logout")) {
             return null;
         }
+        return read(request);
+    }
+
+    /** The token the request carries, whatever the endpoint; null if none. */
+    public String read(HttpServletRequest request) {
         String fromHeader = header.resolve(request);
         if (fromHeader != null) {
             return fromHeader;

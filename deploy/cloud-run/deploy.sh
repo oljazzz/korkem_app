@@ -53,16 +53,32 @@ secret() { # name, value (used only if the secret does not exist yet)
       for v in $old; do "${G[@]}" secrets versions destroy "$v" --secret "$1" >/dev/null; done
     fi
   else printf %s "$2" | "${G[@]}" secrets create "$1" --replication-policy=automatic --data-file=-; fi
-  "${G[@]}" secrets add-iam-policy-binding "$1" --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor >/dev/null
+  [ "$1" = korkem-db-password ] || "${G[@]}" secrets add-iam-policy-binding "$1" --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor >/dev/null
 }
+secret korkem-app-db-password "$(openssl rand -hex 32)"
 secret korkem-db-password "$NEONPW"
 secret korkem-jwt-secret "$(openssl rand -base64 48 | tr -d '\n')"
 secret korkem-admin-password "$ADMINPW"
+# Migrations run here, as the owner of the tables; the server gets a role that can use the data but not
+# change the schema, the audit log's protection or its entries. It never sees the owner's password.
+JDBC="jdbc:postgresql://$HOST/$DB?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory"
+APPUSER=korkem_app
+OWNERPW=$("${G[@]}" secrets versions access latest --secret korkem-db-password)
+APPPW=$("${G[@]}" secrets versions access latest --secret korkem-app-db-password)
+echo "Миграциялар үшін образ жиналып жатыр…"
+docker build -q -t korkem-migrate . >/dev/null
+DB_URL=$JDBC DB_USER=$DBUSER DB_PASSWORD=$OWNERPW docker run --rm -e DB_URL -e DB_USER -e DB_PASSWORD \
+  --entrypoint java korkem-migrate -jar app.jar migrate 2>/dev/null || { echo "Тоқтатылды: миграция сәтсіз. Сайт бұрынғы нұсқада қалды."; exit 1; }
+PGPASSWORD=$OWNERPW APPPW=$APPPW docker run --rm -i -e PGPASSWORD -e APPPW -v /etc/ssl/cert.pem:/ca.pem:ro postgres:18-alpine psql -qwX \
+  "host=$HOST user=$DBUSER dbname=$DB sslmode=verify-full sslrootcert=/ca.pem connect_timeout=30" -v app="$APPUSER" \
+  < deploy/cloud-run/db-role.sql || { echo "Тоқтатылды: дерекқор рөлі орнатылмады. Сайт бұрынғы нұсқада қалды."; exit 1; }
 # One small instance that sleeps when idle: the cost limits. Four connections are plenty for one shop.
 "${G[@]}" run deploy $SERVICE --source . --region $REGION --service-account "$SA" --build-service-account "projects/$PROJECT/serviceAccounts/$BSA" --allow-unauthenticated \
   --cpu 1 --memory 512Mi --min-instances 0 --max-instances 1 --concurrency 40 --timeout 120 --cpu-throttling --cpu-boost \
-  --set-env-vars "^##^APP_ENV=prod##COOKIE_SECURE=true##DB_USER=$DBUSER##DB_URL=jdbc:postgresql://$HOST/$DB?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory##SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE=4##SPRING_DATASOURCE_HIKARI_MINIMUMIDLE=0##SPRING_DATASOURCE_HIKARI_IDLETIMEOUT=60000##SERVER_TOMCAT_THREADS_MAX=15##TRACING_SAMPLING=0" \
-  --set-secrets "DB_PASSWORD=korkem-db-password:latest,JWT_SECRET=korkem-jwt-secret:latest,ADMIN_PASSWORD=korkem-admin-password:latest"
+  --set-env-vars "^##^APP_ENV=prod##COOKIE_SECURE=true##DB_USER=$APPUSER##DB_OWNER=$DBUSER##DB_URL=$JDBC##SPRING_FLYWAY_ENABLED=false##SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE=4##SPRING_DATASOURCE_HIKARI_MINIMUMIDLE=0##SPRING_DATASOURCE_HIKARI_IDLETIMEOUT=60000##SERVER_TOMCAT_THREADS_MAX=15##TRACING_SAMPLING=0" \
+  --set-secrets "DB_PASSWORD=korkem-app-db-password:latest,JWT_SECRET=korkem-jwt-secret:latest,ADMIN_PASSWORD=korkem-admin-password:latest"
+# The server used to read the owner's password; now that the new version runs without it, it may not
+"${G[@]}" secrets remove-iam-policy-binding korkem-db-password --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor >/dev/null 2>&1 || true
 # Old images would outgrow the free 0.5 GB of storage: keep only the latest two
 POLICY=$(mktemp)
 echo '[{"name":"keep","action":{"type":"Keep"},"mostRecentVersions":{"keepCount":2}},{"name":"old","action":{"type":"Delete"},"condition":{"olderThan":"1d"}}]' > "$POLICY"

@@ -54,6 +54,9 @@ class TokenServiceTest {
         assertEquals(s.endsAt(), renewed.endsAt());
         assertTrue(renewed.remember());
         assertEquals(1, TokenService.version(decode(renewed.token())));
+        assertEquals(TokenService.sessionId(jwt), TokenService.sessionId(decode(renewed.token())));
+        assertTrue(TokenService.sessionId(jwt).isPresent());
+        assertEquals(s.endsAt(), tokens.endsAt(jwt));
         assertEquals(42, TokenService.userId(decode(renewed.token())));
 
         // Near the end it is capped, and then it cannot be renewed at all
