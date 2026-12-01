@@ -22,6 +22,8 @@ WORKDIR /app
 RUN useradd --system --uid 10001 --no-create-home app
 COPY --from=build /app/target/*.jar app.jar
 USER app
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
+# Sized for a 512 MB container: with a percentage-based heap the JVM was OOM-killed at startup there
+ENV MALLOC_ARENA_MAX=2
+ENV JAVA_TOOL_OPTIONS="-Xmx160m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:+UseCompactObjectHeaders -XX:ReservedCodeCacheSize=48m -XX:+ExitOnOutOfMemoryError"
 EXPOSE 8090
 ENTRYPOINT ["java", "-jar", "app.jar"]

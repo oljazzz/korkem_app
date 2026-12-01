@@ -1,0 +1,18 @@
+# What "gcloud run deploy --source" must never upload: personal data, secrets, build output
+.git
+.claude
+.github
+.railway
+.idea
+.vscode
+.DS_Store
+node_modules/
+frontend/dist/
+backend/target/
+/old-db/
+/migration/
+*.dump
+*.sql.gz
+.env
+.env.*
+load-demo-data.sh
