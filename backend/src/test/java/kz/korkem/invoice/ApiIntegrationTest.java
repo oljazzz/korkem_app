@@ -978,4 +978,37 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.message").value(containsString("4 000 ₸")))
                 .andExpect(jsonPath("$.message").value(not(containsString("4000.00"))));
     }
+    /** A token belongs to one account for good: whoever later gets the same login must not be reachable with it. */
+    @Test
+    void tokensDoNotPassToANewAccountWithTheSameLogin() throws Exception {
+        String admin = login();
+        // Removed, and the login given to a new admin
+        String id = createUser(admin, "shift1", "MANAGER");
+        String old = login("shift1", "secret-123");
+        mvc.perform(delete("/api/users/" + id).header("Authorization", admin)).andExpect(status().isNoContent());
+        createUser(admin, "shift1", "ADMIN");
+        mvc.perform(get("/api/users").header("Authorization", old)).andExpect(status().isUnauthorized());
+
+        // Renamed, and the old login given to a new admin: the token stays with the renamed manager
+        String id2 = createUser(admin, "shift2", "MANAGER");
+        String token = login("shift2", "secret-123");
+        mvc.perform(put("/api/users/" + id2).header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"shift2-renamed\",\"role\":\"MANAGER\",\"active\":true}")).andExpect(status().isOk());
+        createUser(admin, "shift2", "ADMIN");
+        mvc.perform(get("/api/users").header("Authorization", token)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/auth/me").header("Authorization", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.username").value("shift2-renamed"));
+    }
+
+    @Test
+    void anInvoiceHasALimitedNumberOfLines() throws Exception {
+        String admin = login();
+        String clientId = extract(mvc.perform(post("/api/clients").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Көп жол\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "id");
+        String line = "{\"productName\":\"Т\",\"price\":1,\"quantity\":1}";
+        String tooMany = "{\"clientId\":" + clientId + ",\"lines\":[" + String.join(",", java.util.Collections.nCopies(1001, line)) + "]}";
+        mvc.perform(post("/api/invoices").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON).content(tooMany))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fields.lines").exists());
+    }
 }

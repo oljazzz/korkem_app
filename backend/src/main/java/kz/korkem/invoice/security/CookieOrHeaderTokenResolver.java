@@ -18,7 +18,7 @@ public class CookieOrHeaderTokenResolver implements BearerTokenResolver {
     @Override
     public String resolve(HttpServletRequest request) {
         // A stale cookie must not block signing in or out: these endpoints never read the token
-        String uri = request.getRequestURI();
+        String uri = RequestPath.of(request);
         if (uri.endsWith("/api/auth/login") || uri.endsWith("/api/auth/logout")) {
             return null;
         }

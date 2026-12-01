@@ -37,7 +37,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String uri = request.getRequestURI();
+        String uri = RequestPath.of(request);
         return limiter == null || !uri.startsWith("/api/") || uri.equals("/api/health");
     }
 

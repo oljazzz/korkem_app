@@ -37,7 +37,7 @@ public class SessionRenewalFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String uri = request.getRequestURI();
+        String uri = RequestPath.of(request);
         // The auth endpoints set (or clear) the cookie themselves; /me is the exception, it only reads
         return !uri.startsWith("/api/") || (uri.startsWith("/api/auth/") && !uri.equals("/api/auth/me"));
     }

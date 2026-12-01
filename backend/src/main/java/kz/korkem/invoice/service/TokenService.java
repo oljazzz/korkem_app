@@ -24,6 +24,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class TokenService {
 
+    /** The account the token belongs to. Logins can be renamed or reused by someone else; ids never are. */
+    public static final String USER_ID = "uid";
     public static final String VERSION = "ver";
     static final String AUTH_TIME = "auth_time";
     public static final String REMEMBER = "rem";
@@ -39,7 +41,7 @@ public class TokenService {
     /** A new session, starting now. */
     public Session start(AppUser user, boolean remember) {
         Instant now = clock.instant();
-        return issue(user.getUsername(), user.getTokenVersion(), now, now.plus(jwtProps.ttlHours(), ChronoUnit.HOURS),
+        return issue(user.getId(), user.getUsername(), user.getTokenVersion(), now, now.plus(jwtProps.ttlHours(), ChronoUnit.HOURS),
                 remember);
     }
 
@@ -48,7 +50,7 @@ public class TokenService {
         Instant authTime = Instant.ofEpochSecond(number(jwt, AUTH_TIME, jwt.getIssuedAt().getEpochSecond()));
         Instant endsAt = authTime.plus(jwtProps.ttlHours(), ChronoUnit.HOURS);
         if (jwt.getExpiresAt() != null && !jwt.getExpiresAt().isBefore(endsAt)) return null;
-        return issue(jwt.getSubject(), (int) number(jwt, VERSION, 0), authTime, endsAt,
+        return issue(userId(jwt), jwt.getSubject(), (int) number(jwt, VERSION, 0), authTime, endsAt,
                 Boolean.TRUE.equals(jwt.getClaimAsBoolean(REMEMBER)));
     }
 
@@ -57,7 +59,12 @@ public class TokenService {
         return (int) number(jwt, VERSION, 0);
     }
 
-    private Session issue(String username, int version, Instant authTime, Instant endsAt, boolean remember) {
+    /** The account a JWT belongs to; 0 (nobody) for tokens from before it was recorded. */
+    public static long userId(Jwt jwt) {
+        return number(jwt, USER_ID, 0);
+    }
+
+    private Session issue(long userId, String username, int version, Instant authTime, Instant endsAt, boolean remember) {
         Instant now = clock.instant();
         Instant exp = authProps.idleMinutes() > 0 ? min(now.plus(authProps.idleMinutes(), ChronoUnit.MINUTES), endsAt) : endsAt;
         JwtClaimsSet claims = JwtClaimsSet.builder()
@@ -65,6 +72,7 @@ public class TokenService {
                 .subject(username)
                 .issuedAt(now)
                 .expiresAt(exp)
+                .claim(USER_ID, userId)
                 .claim(VERSION, version)
                 .claim(AUTH_TIME, authTime.getEpochSecond())
                 .claim(REMEMBER, remember)

@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
  * Turns a valid JWT into an authentication backed by the current database state:
  * a deleted or deactivated user, or a token issued before the user's sessions were revoked, is
  * rejected immediately (not when the token expires), and the role always comes from the database.
+ * The account is found by id, not login: a login given to someone else must not carry old tokens over.
  * A user who must change their password gets no role at all until they do.
  */
 @Component
@@ -29,7 +30,7 @@ public class UserJwtConverter implements Converter<Jwt, AbstractAuthenticationTo
 
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
-        AppUser user = users.findByUsernameIgnoreCase(jwt.getSubject())
+        AppUser user = users.findById(TokenService.userId(jwt))
                 .filter(AppUser::isActive)
                 .orElseThrow(() -> new InvalidBearerTokenException("User is unknown or disabled"));
         if (TokenService.version(jwt) != user.getTokenVersion()) {

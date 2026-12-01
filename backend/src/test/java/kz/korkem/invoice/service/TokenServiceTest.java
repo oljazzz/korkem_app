@@ -38,6 +38,7 @@ class TokenServiceTest {
     void sessionExpiresWhenIdleButRenewsUpToItsEnd() {
         AppUser user = new AppUser();
         user.setUsername("aigerim");
+        org.springframework.test.util.ReflectionTestUtils.setField(user, "id", 42L);
         user.revokeTokens();
 
         TokenService.Session s = tokens.start(user, true);
@@ -53,6 +54,7 @@ class TokenServiceTest {
         assertEquals(s.endsAt(), renewed.endsAt());
         assertTrue(renewed.remember());
         assertEquals(1, TokenService.version(decode(renewed.token())));
+        assertEquals(42, TokenService.userId(decode(renewed.token())));
 
         // Near the end it is capped, and then it cannot be renewed at all
         now = s.endsAt().minus(Duration.ofMinutes(30));

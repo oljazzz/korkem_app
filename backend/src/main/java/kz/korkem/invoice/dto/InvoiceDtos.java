@@ -12,6 +12,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 public final class InvoiceDtos {
+    public static final int MAX_LINES = 1000;
+
     private InvoiceDtos() {}
 
     /** {@code clientName} is the short label (no phone numbers); {@code clientPlace} the town or address. */
@@ -49,5 +51,5 @@ public final class InvoiceDtos {
     public record InvoiceRequest(
             @NotNull(message = "{validation.client.required}") Long clientId,
             LocalDate date,
-            @NotEmpty(message = "{validation.lines.required}") List<@Valid LineRequest> lines) {}
+            @NotEmpty(message = "{validation.lines.required}") @Size(max = MAX_LINES, message = "{validation.lines.tooMany}") List<@Valid LineRequest> lines) {}
 }
