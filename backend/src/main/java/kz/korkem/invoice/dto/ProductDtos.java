@@ -3,6 +3,7 @@ package kz.korkem.invoice.dto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -26,13 +27,13 @@ public final class ProductDtos {
     public record VariantRequest(
             Long id,
             @NotBlank(message = "{validation.colour.name.required}") @Size(max = 255, message = "{validation.tooLong}") String name,
-            @DecimalMin(value = "0", message = "{validation.price.negative}") BigDecimal price,
+            @DecimalMin(value = "0", message = "{validation.price.negative}") @Digits(integer = 12, fraction = 2, message = "{validation.money.format}") BigDecimal price,
             Boolean active) {}
 
     public record ProductRequest(
             Long categoryId,
             @NotBlank(message = "{validation.name.required}") @Size(max = 255, message = "{validation.name.tooLong}") String name,
-            @NotNull(message = "{validation.price.required}") @DecimalMin(value = "0", message = "{validation.price.negative}") BigDecimal price,
+            @NotNull(message = "{validation.price.required}") @DecimalMin(value = "0", message = "{validation.price.negative}") @Digits(integer = 12, fraction = 2, message = "{validation.money.format}") BigDecimal price,
             Integer sortOrder,
             @DecimalMin(value = "0.001", message = "{validation.pack.positive}")
             @DecimalMax(value = "999999", message = "{validation.pack.tooLarge}") BigDecimal packAmount,

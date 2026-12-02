@@ -1106,4 +1106,53 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.items[0].entityId").value(Integer.parseInt(clientId)))
                 .andExpect(jsonPath("$.items[*].changes.rows.new").value(hasSize(5)));
     }
+    /** Inputs the server used to choke on (500 or a database error): each is now a plain "invalid" 400. */
+    @Test
+    void outOfRangeInputIsRefusedPolitely() throws Exception {
+        String admin = login();
+        for (String path : new String[] {"/api/invoices?page=-1", "/api/clients?page=-5", "/api/products?page=-1",
+                "/api/categories?page=-1", "/api/audit?page=-1"}) {
+            mvc.perform(get(path).header("Authorization", admin)).andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/reports/dashboard").param("from", "0001-01-01").param("to", "9999-12-31")
+                .header("Authorization", admin)).andExpect(status().isBadRequest());
+        String clientId = extract(mvc.perform(post("/api/clients").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Шекті сандар\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "id");
+        for (String line : new String[] {"\"price\":1e30,\"quantity\":1", "\"price\":1,\"quantity\":1e-30",
+                "\"price\":1.001,\"quantity\":1", "\"price\":1,\"quantity\":1.0001"}) {
+            mvc.perform(post("/api/invoices").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"clientId\":" + clientId + ",\"lines\":[{\"productName\":\"Т\"," + line + "}]}"))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(post("/api/invoices").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"clientId\":" + clientId + ",\"lines\":[{\"productName\":\"Т\",\"price\":2700.5,\"quantity\":2.5}]}"))
+                .andExpect(status().isCreated());
+        mvc.perform(put("/api/clients/" + clientId).header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Шекті сандар\",\"openingDebt\":1e20}")).andExpect(status().isBadRequest());
+    }
+
+    /** bcrypt reads at most 72 bytes; Kazakh letters take two each, so a 40-letter password is already too long. */
+    @Test
+    void passwordsLongerThanBcryptReadsAreRefused() throws Exception {
+        String admin = login();
+        String tooLong = "Құпиясөзім-өте-ұзын-болсын-деп-ойладым-2026"; // 76 bytes
+        mvc.perform(post("/api/users").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"long1\",\"password\":\"" + tooLong + "\",\"role\":\"MANAGER\",\"active\":true}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value(containsString("72")));
+        createUser(admin, "long2", "MANAGER");
+        String token = login("long2", "secret-123");
+        mvc.perform(post("/api/auth/password").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"secret-123\",\"newPassword\":\"" + tooLong + "\"}"))
+                .andExpect(status().isBadRequest());
+        org.junit.jupiter.api.Assertions.assertEquals(401, tryLogin("long2", tooLong, "10.6.0.1"));
+    }
+
+    @Test
+    void noOtherSiteMayCallTheApi() throws Exception {
+        for (String origin : new String[] {"http://localhost:5173", "https://evil.example"}) {
+            mvc.perform(options("/api/clients").header("Origin", origin).header("Access-Control-Request-Method", "GET"))
+                    .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+        }
+    }
 }

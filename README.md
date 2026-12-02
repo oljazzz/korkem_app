@@ -67,7 +67,7 @@ cd frontend && npm install && npm run dev
 | `ADMIN_PASSWORD` | `admin` — prod-та міндетті, кемінде 8 таңба |
 | `VAT_RATE` | `12` — ҚҚС мөлшерлемесі, %, бағаның ішінде (тек жаңа және өзгертілген жолдарға әсер етеді) |
 | `COMPANY_NAME`, `COMPANY_BIN`, `COMPANY_CHIEF_ACCOUNTANT`, `COMPANY_RELEASE_ALLOWED_BY` | Ұйым деректерінің бастапқы мәндері; «Баптаулар» бетінде бір рет сақталғаннан кейін дерекқордағы мәндер қолданылады |
-| `CORS_ORIGINS` | `http://localhost:5173` |
+| `CORS_ORIGINS` | бос — басқа сайттарға API-ге рұқсат жоқ; фронтенд бөлек доменде болса ғана оның мекенжайы |
 | `PORT` | `8090` |
 | `API_DOCS_ENABLED` | `true` — Swagger UI мен `/api/docs` (тек admin); `false` болса өшеді |
 | `SESSION_IDLE_MINUTES` | `120` — сонша уақыт қолданылмаған сессия аяқталады (`0` — өшірулі) |
@@ -75,7 +75,7 @@ cd frontend && npm install && npm run dev
 | `TRACING_SAMPLING` | `1.0` — трассаға жазылатын сұраулар үлесі |
 | `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` | бос — трассаларды OTLP коллекторға жіберу үшін, мысалы `http://localhost:4318/v1/traces` |
 
-Фронтенд бэкендке басқа доменде қосылса: `frontend/.env` ішінде `VITE_API_URL=https://api.example.kz`.
+Фронтенд бэкендке басқа доменде қосылса: `frontend/.env` ішінде `VITE_API_URL=https://api.example.kz`, ал бэкендте `CORS_ORIGINS` ішінде фронтендтің мекенжайы.
 
 ## Docker арқылы
 

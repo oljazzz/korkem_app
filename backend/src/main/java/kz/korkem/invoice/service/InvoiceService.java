@@ -57,7 +57,7 @@ public class InvoiceService {
                                               LocalDate to, boolean dueOnly, int page, int size) {
         InvoiceSearch s = InvoiceSearch.of(q);
         var result = invoices.search(s.number(), s.text(), clientId, startOf(from), endOf(to), dueOnly,
-                PageRequest.of(page, PageResponse.clampSize(size), Sort.by(Sort.Direction.DESC, "number")));
+                PageRequest.of(PageResponse.clampPage(page), PageResponse.clampSize(size), Sort.by(Sort.Direction.DESC, "number")));
         Map<Long, BigDecimal> totals = new HashMap<>();
         Map<Long, BigDecimal> paid = new HashMap<>();
         if (!result.isEmpty()) {

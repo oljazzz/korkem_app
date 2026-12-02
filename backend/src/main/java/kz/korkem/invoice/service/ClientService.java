@@ -36,7 +36,7 @@ public class ClientService {
 
     public PageResponse<ClientDto> search(String q, String city, int page, int size) {
         var result = clients.search(q.trim(), city.trim(),
-                PageRequest.of(page, PageResponse.clampSize(size), Sort.by(Sort.Direction.DESC, "name")));
+                PageRequest.of(PageResponse.clampPage(page), PageResponse.clampSize(size), Sort.by(Sort.Direction.DESC, "name")));
         Map<Long, BigDecimal> debts = balances.debts(result.map(Client::getId).getContent());
         return PageResponse.of(result, c -> mapper.toDto(c, debts.getOrDefault(c.getId(), BigDecimal.ZERO)));
     }

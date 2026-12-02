@@ -48,7 +48,7 @@ public class ProductService {
     private final AuditService audit;
 
     public PageResponse<ProductDto> search(String q, Long categoryId, int page, int size) {
-        return PageResponse.of(products.search(q.trim(), categoryId, PageRequest.of(page, PageResponse.clampSize(size), SORT)),
+        return PageResponse.of(products.search(q.trim(), categoryId, PageRequest.of(PageResponse.clampPage(page), PageResponse.clampSize(size), SORT)),
                 mapper::toDto);
     }
 

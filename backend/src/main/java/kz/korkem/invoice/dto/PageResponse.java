@@ -16,6 +16,11 @@ public record PageResponse<T>(List<T> items, long total, int page, int size) {
     }
 
     /** Clamps a requested page size to 1..MAX_SIZE. */
+    /** A page number the client may ask for: negative ones are the first page. */
+    public static int clampPage(int page) {
+        return Math.max(0, page);
+    }
+
     public static int clampSize(int size) {
         return Math.max(1, Math.min(size, MAX_SIZE));
     }

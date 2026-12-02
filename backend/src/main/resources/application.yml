@@ -40,7 +40,9 @@ app:
     # API requests per minute from one IP (0 = off); above it the server answers 429
     per-minute: ${RATE_LIMIT_PER_MINUTE:600}
   cors:
-    origins: ${CORS_ORIGINS:http://localhost:5173}
+    # Other sites allowed to call the API, comma-separated. Empty: none. The app itself is same-origin
+    # (Vite proxies /api in development), so this is needed only for a frontend served elsewhere.
+    origins: ${CORS_ORIGINS:}
   admin:
     # Created on first start when there are no users. In prod ADMIN_PASSWORD must be set (8+ chars, not "admin").
     username: admin

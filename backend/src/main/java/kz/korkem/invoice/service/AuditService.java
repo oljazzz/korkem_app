@@ -98,6 +98,7 @@ public class AuditService {
     @Transactional(readOnly = true)
     public PageResponse<AuditEntryDto> search(AuditFilter filter, int page, int size) {
         int pageSize = PageResponse.clampSize(size);
+        page = PageResponse.clampPage(page);
         var items = log.find(filter, page, pageSize).stream()
                 .map(r -> new AuditEntryDto(r.id(), r.at(), r.username(), r.action(), r.entityType(), r.entityId(),
                         r.entityLabel(), json.readValue(r.changes(), CHANGES), r.traceId(), r.ip()))

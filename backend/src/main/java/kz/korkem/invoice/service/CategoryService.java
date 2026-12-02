@@ -29,7 +29,7 @@ public class CategoryService {
 
     public PageResponse<CategoryDto> search(String q, int page, int size) {
         return PageResponse.of(categories.findByNameContainingIgnoreCase(q.trim(),
-                PageRequest.of(page, PageResponse.clampSize(size), SORT)), mapper::toDto);
+                PageRequest.of(PageResponse.clampPage(page), PageResponse.clampSize(size), SORT)), mapper::toDto);
     }
 
     public List<CategoryDto> all() {

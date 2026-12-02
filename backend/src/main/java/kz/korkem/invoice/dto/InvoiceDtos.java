@@ -42,8 +42,8 @@ public final class InvoiceDtos {
             Long variantId,
             String productName,
             Unit unit,
-            @NotNull(message = "{validation.price.required}") @DecimalMin(value = "0", message = "{validation.price.negative}") BigDecimal price,
-            @NotNull(message = "{validation.quantity.required}") @DecimalMin(value = "0", inclusive = false, message = "{validation.quantity.positive}") BigDecimal quantity,
+            @NotNull(message = "{validation.price.required}") @DecimalMin(value = "0", message = "{validation.price.negative}") @Digits(integer = 12, fraction = 2, message = "{validation.money.format}") BigDecimal price,
+            @NotNull(message = "{validation.quantity.required}") @DecimalMin(value = "0.001", message = "{validation.quantity.positive}") @Digits(integer = 11, fraction = 3, message = "{validation.quantity.format}") BigDecimal quantity,
             @DecimalMin(value = "0", message = "{validation.discount.range}") @DecimalMax(value = "100", message = "{validation.discount.range}") BigDecimal discount,
             Integer sortOrder) {}
 

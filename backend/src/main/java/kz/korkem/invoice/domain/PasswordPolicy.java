@@ -9,6 +9,8 @@ public final class PasswordPolicy {
 
     public static final int MIN_LENGTH = 10;
     public static final int MAX_LENGTH = 100;
+    /** bcrypt reads no further: a Kazakh letter takes 2 bytes, so this is about 36 of them. */
+    public static final int MAX_BYTES = 72;
 
     /** The most guessed passwords that pass the other rules. */
     private static final Set<String> COMMON = Set.of(
@@ -23,8 +25,8 @@ public final class PasswordPolicy {
         if (password == null || password.length() < MIN_LENGTH) {
             throw new BadRequestException("error.password.short", MIN_LENGTH);
         }
-        if (password.length() > MAX_LENGTH) {
-            throw new BadRequestException("error.password.long", MAX_LENGTH);
+        if (password.length() > MAX_LENGTH || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAX_BYTES) {
+            throw new BadRequestException("error.password.long", MAX_BYTES);
         }
         if (password.codePoints().noneMatch(Character::isLetter) || password.codePoints().noneMatch(Character::isDigit)) {
             throw new BadRequestException("error.password.lettersAndDigits");

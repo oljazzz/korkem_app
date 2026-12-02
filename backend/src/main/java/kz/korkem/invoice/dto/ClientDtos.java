@@ -1,6 +1,7 @@
 package kz.korkem.invoice.dto;
 
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -24,7 +25,7 @@ public final class ClientDtos {
             @Size(max = 100, message = "{validation.phone.tooLong}") String phone,
             @Size(max = 255, message = "{validation.tooLong}") String city,
             @Size(max = 1000, message = "{validation.note.tooLong}") String note,
-            @DecimalMin(value = "0", message = "{validation.openingDebt.negative}") BigDecimal openingDebt) {}
+            @DecimalMin(value = "0", message = "{validation.openingDebt.negative}") @Digits(integer = 12, fraction = 2, message = "{validation.money.format}") BigDecimal openingDebt) {}
 
     public record CityCount(String city, long clients) {}
 
