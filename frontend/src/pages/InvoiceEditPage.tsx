@@ -99,6 +99,8 @@ export function InvoiceEditPage() {
   const [cart, setCart] = useState(false)
   const [cartPick, setCartPick] = useState<PickOption | null>(null)
   const [dateOpen, setDateOpen] = useState(false)
+  // The client was changed from inside the cart: go back to it afterwards
+  const backToCart = useRef(false)
 
   useEffect(() => {
     api.invoices.units().then(setUnits).catch(() => undefined)
@@ -304,10 +306,22 @@ export function InvoiceEditPage() {
 
   return (
     <section className="page page--editor">
-      <div className="breadcrumbs">
-        <Link to="/invoices">{t('invoiceEdit.breadcrumb')}</Link> › {isNew ? t('invoiceEdit.newCrumb') : t('invoiceEdit.number', { number: number ?? '' })}
-      </div>
-      <h1 className="page-title">{isNew ? t('invoiceEdit.newTitle') : t('invoiceEdit.title', { number: number ?? '' })}</h1>
+      {phone ? (
+        // Phone: a real back button; unsaved changes are still asked about by the guard
+        <div className="m-topbar">
+          <button type="button" className="icon-btn m-topbar__back" onClick={() => navigate('/invoices')} aria-label={t('invoiceEdit.backToList')}>
+            <Icon name="back" />
+          </button>
+          <h1 className="m-topbar__title">{isNew ? t('invoiceEdit.newTitle') : t('invoiceEdit.title', { number: number ?? '' })}</h1>
+        </div>
+      ) : (
+        <>
+          <div className="breadcrumbs">
+            <Link to="/invoices">{t('invoiceEdit.breadcrumb')}</Link> › {isNew ? t('invoiceEdit.newCrumb') : t('invoiceEdit.number', { number: number ?? '' })}
+          </div>
+          <h1 className="page-title">{isNew ? t('invoiceEdit.newTitle') : t('invoiceEdit.title', { number: number ?? '' })}</h1>
+        </>
+      )}
 
       {phone ? (
         <div className="m-head">
@@ -529,7 +543,11 @@ export function InvoiceEditPage() {
 
       {clientSheet && (
         <ClientSheet
-          onClose={() => setClientSheet(false)}
+          onClose={() => {
+            setClientSheet(false)
+            if (backToCart.current) setCart(true)
+            backToCart.current = false
+          }}
           onNew={() => {
             setClientSheet(false)
             setNewClient(true)
@@ -539,7 +557,8 @@ export function InvoiceEditPage() {
             setDirty(true)
             setClientSheet(false)
             // Phone: a fresh invoice goes on to its products
-            if (lines.length === 0) setCart(true)
+            if (lines.length === 0 || backToCart.current) setCart(true)
+            backToCart.current = false
           }}
         />
       )}
@@ -547,15 +566,16 @@ export function InvoiceEditPage() {
         <CartSheet
           clientId={client?.id ?? null}
           clientLabel={client?.label ?? t('invoiceEdit.pickClient')}
+          dateLabel={date === today ? t('cart.today', { date: fmtDate(date).slice(0, 5) }) : fmtDate(date)}
           lines={lines}
           total={totals.total}
-          repeat={lastInvoice ? {
-            label: t('cart.repeat', { number: lastInvoice.number, count: lastInvoice.lines.length }),
-            onRepeat: () => {
-              setCart(false)
-              repeatLast()
-            },
-          } : undefined}
+          // Replacing lines already picked asks first, as on the page
+          onRepeat={lastInvoice ? () => (lines.length ? setConfirmRepeat(true) : repeatLast()) : undefined}
+          onChangeClient={() => {
+            backToCart.current = true
+            setCart(false)
+            setClientSheet(true)
+          }}
           onAdd={(pick) => addPick(pick)}
           onQuantity={setQuantityOf}
           onRemove={(key) => {

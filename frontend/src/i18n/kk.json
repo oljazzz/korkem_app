@@ -246,11 +246,12 @@
   "cart": {
     "count": "{{count}} тауар",
     "review": "Тексеру",
+    "search": "Тауар: «статус ақ»",
+    "today": "Бүгін, {{date}}",
     "usual": "Жиі алатындары",
     "add": "«{{name}}» қосу",
     "remove": "«{{name}}» алып тастау",
     "quantityOf": "«{{name}}» саны: өзгерту",
-    "repeat": "Соңғысын қайталау: № {{number}} · {{count}} тауар",
     "addMore": "Тауар қосу",
     "dateLabel": "Күні: {{date}}"
   },

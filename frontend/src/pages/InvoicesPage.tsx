@@ -177,7 +177,7 @@ export function InvoicesPage() {
       {error && <Alert onClose={() => setError(null)}>{error}</Alert>}
 
       <div className={`table-wrap ${list.loading ? 'is-loading' : ''}`} aria-busy={list.loading}>
-        <table className="table table--cards">
+        <table className="table table--cards table--invoices">
           <thead>
             <tr>
               <th className="check">

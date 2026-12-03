@@ -1319,16 +1319,16 @@ html.has-sheet, html.has-sheet body { overflow: hidden; }
 
 /* ---------- Phone invoice: cart sheet and one-row lines ---------- */
 .cart-row { display: flex; align-items: center; gap: var(--kr-mu050); border-bottom: 1px solid var(--border); }
-.cart-row.is-in { background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--brand); }
+.cart-row.is-in { background: var(--brand-soft); }
 .cart-row__main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; min-height: 60px; justify-content: center; padding: var(--kr-mu050) var(--kr-mu050) var(--kr-mu050) var(--kr-mu075); border: 0; background: none; color: var(--text); font: inherit; text-align: left; }
 .cart-row__add {
   display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: var(--kr-mu050);
-  border: 1.5px solid var(--brand); border-radius: 50%; background: var(--surface); color: var(--brand); cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--brand) 45%, transparent); border-radius: 50%; background: none; color: var(--brand); cursor: pointer;
 }
 .cart-row__add:active { background: var(--brand-soft); }
-.cart-row__qty { display: flex; align-items: center; flex: none; margin-right: var(--kr-mu050); border: 1.5px solid var(--brand); border-radius: var(--kr-radius-m); background: var(--surface); }
+.cart-row__qty { display: flex; align-items: center; flex: none; margin-right: var(--kr-mu050); border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--border)); border-radius: var(--kr-radius-m); background: none; }
 .cart-row__btn, .cart-row__n { display: grid; place-items: center; height: 42px; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
-.cart-row__btn { width: 40px; font-size: 22px; color: var(--brand); }
+.cart-row__btn { width: 40px; font-size: 22px; color: var(--text); }
 .cart-row__n { min-width: 36px; padding: 0 4px; font-weight: var(--kr-weight-bold); font-variant-numeric: tabular-nums; }
 .cart-sum { display: flex; flex-direction: column; justify-content: center; flex: none; min-width: 0; }
 .cart-sum__count { font-size: var(--kr-font-03); color: var(--text-secondary); }
@@ -1350,3 +1350,73 @@ html.has-sheet, html.has-sheet body { overflow: hidden; }
 .m-row__calc { grid-column: 1; font-size: var(--kr-font-03); color: var(--text-secondary); }
 .m-row__total { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-weight: var(--kr-weight-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .m-row__add { display: flex; align-items: center; gap: var(--kr-mu050); width: 100%; min-height: 52px; padding: 0 var(--kr-mu025); border: 0; background: none; color: var(--brand); font: inherit; font-weight: var(--kr-weight-bold); cursor: pointer; }
+
+/* Cart header: client, date line and «Қайталау» */
+.sheet__heading { flex: 1; min-width: 0; }
+.sheet__heading .sheet__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet__sub { font-size: var(--kr-font-04); color: var(--text-secondary); }
+.sheet__sub .link-btn { padding: 12px 6px; margin: -12px -6px; color: inherit; font-weight: inherit; text-decoration: none; font-size: inherit; }
+.sheet__action { flex: none; margin-right: var(--kr-mu025); border-radius: var(--kr-radius-pill); }
+.cart-heading { margin: var(--kr-mu100) 0 var(--kr-mu025); font-size: var(--kr-font-04); font-weight: var(--kr-weight-regular); color: var(--text-secondary); }
+.cart-row__name { font-size: var(--kr-font-05); font-weight: var(--kr-weight-semibold); line-height: 1.3; }
+.cart-row__sub { font-size: var(--kr-font-04); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cart-row__sub .pick-row__bought { font-weight: var(--kr-weight-regular); }
+.sheet__foot .cart-done { flex: none; padding-inline: var(--kr-mu150); }
+.cart-sum { flex: 1; }
+.cart-sum__total { font-size: var(--kr-font-07); }
+/* Cart rows run edge to edge, so the «in the invoice» tint spans the screen */
+.pick-list:has(.cart-row) { margin-inline: calc(-1 * var(--kr-mu100)); }
+.cart-row__main { padding-left: var(--kr-mu100); }
+.cart-row__add, .cart-row__qty { margin-right: var(--kr-mu100); }
+.sheet__action.btn--outline { border-color: var(--border-strong); color: var(--text); background: none; }
+
+/* Phone invoice page: back button bar that stays at the top */
+.m-topbar {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--kr-mu025);
+  margin: calc(-1 * var(--kr-mu125)) calc(-1 * var(--kr-mu100)) var(--kr-mu075); padding: var(--kr-mu025) var(--kr-mu050);
+  padding-top: max(var(--kr-mu025), env(safe-area-inset-top, 0px));
+  background: var(--surface-page); border-bottom: 1px solid var(--border);
+}
+.m-topbar__back { width: 44px; height: 44px; color: var(--text); }
+.m-topbar__title { margin: 0; min-width: 0; font-size: var(--kr-font-06); font-weight: var(--kr-weight-bold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Phones: an invoice is two lines — «№ · date ... amount» and «client · place ... status» — no labels */
+@media (max-width: 760px) {
+  .page-head .eyebrow { display: none; }
+  .page { padding-top: var(--kr-mu075); }
+  .page-head { margin-bottom: var(--kr-mu050); }
+  .list-summary { gap: var(--kr-mu025) var(--kr-mu100); margin-bottom: var(--kr-mu050); }
+
+  .table--invoices tbody tr {
+    grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px var(--kr-mu050); align-items: center;
+    padding: var(--kr-mu050) var(--kr-mu100);
+  }
+  .table--invoices td[data-title] { grid-column: 1; grid-row: 1; }
+  .table--invoices td[data-label] { grid-column: auto; }
+  .table--invoices td[data-label]::before { content: none; }
+  .table--invoices td.muted-cell[data-label] { grid-column: 2; grid-row: 1; font-size: var(--kr-font-04); color: var(--text-muted); }
+  .table--invoices td.cell-amount { grid-column: 3; grid-row: 1; }
+  .table--invoices td[data-label]:not(.muted-cell) {
+    grid-column: 1 / 3; grid-row: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: var(--kr-font-04); color: var(--text);
+  }
+  .table--invoices td[data-label] .cell-sub { display: inline; margin: 0 0 0 var(--kr-mu025); }
+  .table--invoices td[data-label] .cell-sub::before { content: '· '; }
+  .table--invoices td.cell-status { grid-column: 3; grid-row: 2; justify-self: end; text-align: right; }
+  .table--invoices td.cell-status .cell-sub { display: block; text-align: right; }
+}
+
+/* Phones: a client is two lines — «name ... debt» and «place · phone» */
+.client-line { display: none; }
+@media (max-width: 760px) {
+  .table--clients tbody tr { padding: var(--kr-mu050) var(--kr-mu100); align-items: center; }
+  .table--clients td[data-title] { min-width: 0; }
+  .table--clients td[data-title] .strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .table--clients td[data-title] .cell-sub, .table--clients td[data-label] { display: none; }
+  .client-line { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--kr-font-04); font-weight: var(--kr-weight-regular); color: var(--text-secondary); }
+  .table--clients td.cell-amount { grid-row: 1; align-self: center; }
+
+  /* View switch: three equal parts that fit the width */
+  .chips--view { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.1fr) minmax(0, 1.25fr); width: 100%; overflow: visible; }
+  .chips--view .chip { padding: 0 4px; font-size: var(--kr-font-03); overflow: hidden; text-overflow: ellipsis; }
+}

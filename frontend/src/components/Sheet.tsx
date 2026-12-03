@@ -30,8 +30,12 @@ function useVisibleBox() {
  * Full-screen phone panel. It is sized to the visible area, so its footer (the main button) stays
  * just above the on-screen keyboard instead of behind it. Esc or the header button closes it.
  */
-export function Sheet({ title, onClose, onBack, footer, children }: {
+export function Sheet({ title, subtitle, action, onClose, onBack, footer, children }: {
   title: string
+  /** A line under the title (the cart: date and «change client»). */
+  subtitle?: ReactNode
+  /** A small button at the right of the header. */
+  action?: ReactNode
   onClose: () => void
   /** Shows a back arrow instead of the close cross (second step of a flow). */
   onBack?: () => void
@@ -61,7 +65,11 @@ export function Sheet({ title, onClose, onBack, footer, children }: {
         <button type="button" className="icon-btn sheet__close" onClick={onBack ?? onClose} aria-label={onBack ? t('common.back') : t('common.close')}>
           <Icon name={onBack ? 'back' : 'close'} />
         </button>
-        <h2 className="sheet__title">{title}</h2>
+        <div className="sheet__heading">
+          <h2 className="sheet__title">{title}</h2>
+          {subtitle && <div className="sheet__sub">{subtitle}</div>}
+        </div>
+        {action}
       </header>
       <div className="sheet__body">{children}</div>
       {footer && <div className="sheet__foot">{footer}</div>}

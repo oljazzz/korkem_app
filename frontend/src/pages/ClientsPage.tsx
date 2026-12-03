@@ -92,7 +92,7 @@ export function ClientsPage() {
         }}
         searchPlaceholder={t('clients.searchPlaceholder')}
       >
-        <div className="chips" role="group" aria-label={t('clients.view')}>
+        <div className="chips chips--view" role="group" aria-label={t('clients.view')}>
           <button className={`chip ${view === 'all' ? 'is-active' : ''}`} aria-pressed={view === 'all'} onClick={() => setView('all')}>
             {t('clients.viewAll')}
           </button>
@@ -139,7 +139,7 @@ export function ClientsPage() {
         />
       ) : (
       <div className={`table-wrap ${loading ? 'is-loading' : ''}`} aria-busy={loading}>
-        <table className="table table--cards">
+        <table className="table table--cards table--clients">
           <thead>
             <tr>
               <th>{t('clients.colName')}</th>
@@ -163,6 +163,8 @@ export function ClientsPage() {
                   <span className="strong">{c.label}</span>
                   {c.city && c.address && <span className="cell-sub">{c.address}</span>}
                   {!c.city && c.place && <span className="cell-sub">{c.place}</span>}
+                  {/* Phones: where and how to reach them on one line, instead of labelled rows */}
+                  <span className="client-line">{[c.city && c.address ? c.address : c.place, c.phone].filter(Boolean).join(' · ')}</span>
                 </td>
                 <td data-label={t('clients.colPhone')} className="nowrap">{c.phone}</td>
                 <td data-label={t('clients.cityShort')}>{c.city}</td>

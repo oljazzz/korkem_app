@@ -267,13 +267,16 @@ const pickKey = (productId: number | null, variantId?: number | null) => `${prod
  * invoice and turns into a quantity stepper, tapping the name opens price, unit and discount.
  * The bar at the bottom keeps the running total in sight.
  */
-export function CartSheet({ clientId, clientLabel, lines, total, repeat, onAdd, onQuantity, onRemove, onOpenLine, onOpenPick, onDone }: {
+export function CartSheet({ clientId, clientLabel, dateLabel, lines, total, onRepeat, onChangeClient, onAdd, onQuantity, onRemove, onOpenLine, onOpenPick, onDone }: {
   clientId: number | null
   clientLabel: string
+  /** «Бүгін, 03.12» or the invoice's date. */
+  dateLabel: string
   lines: CartLine[]
   total: number
-  /** The client's last invoice, offered while the cart is empty. */
-  repeat?: { label: string; onRepeat: () => void }
+  /** Copies the client's last invoice; absent when they have none. */
+  onRepeat?: () => void
+  onChangeClient: () => void
   onAdd: (pick: PickOption) => void
   onQuantity: (key: number, quantity: number) => void
   onRemove: (key: number) => void
@@ -290,6 +293,12 @@ export function CartSheet({ clientId, clientLabel, lines, total, repeat, onAdd, 
   return (
     <Sheet
       title={clientLabel}
+      subtitle={<>{dateLabel} · <button type="button" className="link-btn" onClick={onChangeClient}>{t('sheet.change').toLowerCase()}</button></>}
+      action={onRepeat && (
+        <button type="button" className="btn btn--outline btn--s sheet__action" onClick={onRepeat} title={t('invoiceEdit.repeatTitle')}>
+          <Icon name="repeat" size={16} />{t('invoiceEdit.repeat')}
+        </button>
+      )}
       onClose={onDone}
       onBack={onDone}
       footer={
@@ -298,30 +307,27 @@ export function CartSheet({ clientId, clientLabel, lines, total, repeat, onAdd, 
             <span className="cart-sum__count">{t('cart.count', { count: lines.length })}</span>
             <span className="cart-sum__total">{fmtMoney(total)} ₸</span>
           </div>
-          <button type="button" className="btn btn--primary btn--lg" onClick={onDone}>
-            {t('cart.review')}<Icon name="chevronRight" />
+          <button type="button" className="btn btn--primary btn--lg cart-done" onClick={onDone}>
+            {t('cart.review')}<Icon name="arrowRight" />
           </button>
         </>
       }
     >
-      <SheetSearch value={query} onChange={setQuery} placeholder={t('sheet.productSearch')} />
-      {repeat && lines.length === 0 && !query && (
-        <button type="button" className="sheet-new" onClick={repeat.onRepeat}>
-          <Icon name="repeat" />{repeat.label}
-        </button>
-      )}
-      {usual && <h3 className="pick-heading">{t('cart.usual')}</h3>}
+      <SheetSearch value={query} onChange={setQuery} placeholder={t('cart.search')} />
+      {usual && <h3 className="cart-heading">{t('cart.usual')}</h3>}
       <PickList loading={!items} stale={stale} empty={items?.length === 0 ? t('sheet.productNotFound') : null}>
         {items?.map((o) => {
           const line = byPick.get(pickKey(o.opt.productId, o.opt.variantId))
           return (
             <li key={o.id} className={`cart-row ${line ? 'is-in' : ''}`}>
               <button type="button" className="cart-row__main" onClick={() => (line ? onOpenLine(line.key) : onOpenPick(o))}>
-                <span className="pick-row__main">{o.label}</span>
-                <span className="pick-row__sub">
-                  <b>{fmtMoney(o.opt.price)} ₸</b>
-                  {boughtHint(o.opt) && <span className="pick-row__bought"> · {boughtHint(o.opt)}</span>}
-                  {[fmtPack(o.opt.packAmount, o.opt.packUnit), o.opt.categoryName].filter(Boolean).map((x) => ` · ${x}`)}
+                <span className="cart-row__name">{o.label}</span>
+                {/* One short line: price and how often they buy it (or the pack size) */}
+                <span className="cart-row__sub">
+                  {fmtMoney(o.opt.price)} ₸
+                  {boughtHint(o.opt)
+                    ? <span className="pick-row__bought"> · {boughtHint(o.opt)}</span>
+                    : fmtPack(o.opt.packAmount, o.opt.packUnit) && ` · ${fmtPack(o.opt.packAmount, o.opt.packUnit)}`}
                 </span>
               </button>
               {line ? (
