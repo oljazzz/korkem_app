@@ -9,6 +9,10 @@ import { ToastProvider } from './components/Toast'
 import '@fontsource-variable/roboto'
 import './styles/tokens.css'
 import './index.css'
+import { applyTheme, currentTheme } from './lib/theme'
+
+// Before the first paint, so the login page follows the system's dark mode too
+applyTheme(currentTheme())
 
 // A data router is required for useBlocker (unsaved-changes guard); App keeps its own <Routes>.
 const router = createBrowserRouter([

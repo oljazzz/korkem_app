@@ -46,7 +46,7 @@ public final class ProductDtos {
      */
     public record ProductOption(Long productId, Long variantId, String label, String productName, String variantName,
                                 BigDecimal price, BigDecimal packAmount, PackUnit packUnit,
-                                Long categoryId, String categoryName) {}
+                                Long categoryId, String categoryName, long timesBought) {}
 
     // --- grouping colour families into one product ---
 

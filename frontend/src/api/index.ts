@@ -62,6 +62,8 @@ export const api = {
   clients: {
     ...crud<Client, ClientRequest>('/api/clients'),
     summary: (id: number) => http.get<ClientSummary>(`/api/clients/${id}/summary`),
+    /** Clients invoiced most recently, newest first. */
+    recent: (limit = 8) => http.get<Client[]>('/api/clients/recent', { limit }),
     lastInvoice: (id: number) => http.get<Invoice>(`/api/clients/${id}/last-invoice`),
     reconciliation: (id: number, from: string | null, to: string | null) =>
       http.get<Reconciliation>(`/api/clients/${id}/reconciliation`, { from, to }),
@@ -83,8 +85,9 @@ export const api = {
   },
   products: {
     ...crud<Product, ProductRequest>('/api/products'),
-    options: (q: string, categoryId: number | null = null, limit = 30) =>
-      http.get<ProductOption[]>('/api/products/options', { q, categoryId, limit }),
+    /** With a client, the products they buy most come first. */
+    options: (q: string, categoryId: number | null = null, clientId: number | null = null, limit = 30) =>
+      http.get<ProductOption[]>('/api/products/options', { q, categoryId, clientId, limit }),
     grouping: () => http.get<GroupSuggestion[]>('/api/products/grouping'),
     group: (name: string, members: { productId: number; variantName: string }[]) =>
       http.post<{ product: Product; variants: number; removedProducts: number; movedLines: number }>('/api/products/group', { name, members }),

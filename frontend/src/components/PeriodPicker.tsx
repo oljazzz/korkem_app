@@ -12,7 +12,7 @@ export function PeriodPicker({ from, to, onChange }: {
   const { t } = useTranslation()
   return (
     <>
-      <div className="chips" role="group" aria-label={t('period.group')}>
+      <div className="chips chips--period" role="group" aria-label={t('period.group')}>
         {PERIODS.map((p) => (
           <button
             key={p.key}

@@ -28,6 +28,11 @@ public class ClientController {
         return clients.search(q, city, page, size);
     }
 
+    @GetMapping("/recent")
+    public List<ClientDto> recent(@RequestParam(defaultValue = "8") int limit) {
+        return clients.recent(limit);
+    }
+
     @GetMapping("/cities")
     public List<CityCount> cities() {
         return clients.cities();

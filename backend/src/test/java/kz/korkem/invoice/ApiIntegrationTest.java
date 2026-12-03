@@ -649,6 +649,15 @@ class ApiIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.lines[0].productName").value("СТАТУС ПФ-115 эмаль 2,6 кг — Қызыл"));
 
+        // The client's usual colour comes first in their picker, and they lead the recent clients
+        mvc.perform(get("/api/products/options").param("q", "статус").param("clientId", clientId)
+                        .header("Authorization", admin))
+                .andExpect(jsonPath("$[0].variantId").value(Integer.parseInt(red)))
+                .andExpect(jsonPath("$[0].timesBought").value(2));
+        mvc.perform(get("/api/clients/recent").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(Integer.parseInt(clientId)));
+
         // Spelling duplicates merge into one product without colours
         String d1 = extract(mvc.perform(post("/api/products").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"categoryId\":" + cat + ",\"name\":\"* СНЕЖОК * ФАСАДНАЯ 14кг\",\"price\":9000}")).andReturn().getResponse().getContentAsString(), "id");

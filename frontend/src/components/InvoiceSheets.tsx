@@ -4,7 +4,7 @@ import type { Client, Unit, UnitCode } from '../api/types'
 import { calcLine, fmt2, fmtMoney, fmtPack, parseNum } from '../lib/format'
 import { Icon } from './Icon'
 import { ColourChips } from './ColourChips'
-import { loadProducts, type PickOption } from '../lib/productPick'
+import { boughtHint, loadProducts, type PickOption } from '../lib/productPick'
 import { Sheet, SheetSearch, Stepper } from './Sheet'
 import { useTranslation } from 'react-i18next'
 
@@ -37,23 +37,43 @@ export function ClientSheet({ onPick, onNew, onClose }: {
   onClose: () => void
 }) {
   const [query, setQuery] = useState('')
+  const [recent, setRecent] = useState<Client[]>([])
   const { t } = useTranslation()
   const { items, stale } = useSearch(query, (q) => api.clients.list({ q, size: 40 }).then((p) => p.items))
+  useEffect(() => {
+    let alive = true
+    api.clients.recent().then((r) => alive && setRecent(r)).catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [])
+  // Before typing: the clients invoiced last on top, then everyone else
+  const showRecent = !query && recent.length > 0
+  const recentIds = new Set(recent.map((c) => c.id))
+  const rest = showRecent ? items?.filter((c) => !recentIds.has(c.id)) : items
+  const row = (c: Client) => (
+    <li key={c.id}>
+      <button type="button" className="pick-row" onClick={() => onPick(c)}>
+        <span className="pick-row__main">{c.label}</span>
+        {(c.place || c.phone) && <span className="pick-row__sub">{[c.place, c.phone].filter(Boolean).join(' · ')}</span>}
+      </button>
+    </li>
+  )
   return (
     <Sheet title={t('sheet.pickClient')} onClose={onClose}>
-      <SheetSearch value={query} onChange={setQuery} placeholder={t('sheet.clientSearch')} />
+      <SheetSearch value={query} onChange={setQuery} placeholder={t('sheet.clientSearch')} autoFocus />
       <button type="button" className="sheet-new" onClick={onNew}>
         <Icon name="plus" />{t('sheet.newClient')}
       </button>
-      <PickList loading={!items} stale={stale} empty={items?.length === 0 ? t('sheet.clientNotFound') : null}>
-        {items?.map((c) => (
-          <li key={c.id}>
-            <button type="button" className="pick-row" onClick={() => onPick(c)}>
-              <span className="pick-row__main">{c.label}</span>
-              {(c.place || c.phone) && <span className="pick-row__sub">{[c.place, c.phone].filter(Boolean).join(' · ')}</span>}
-            </button>
-          </li>
-        ))}
+      {showRecent && (
+        <>
+          <h3 className="pick-heading">{t('sheet.recentClients')}</h3>
+          <ul className="pick-list">{recent.map(row)}</ul>
+          <h3 className="pick-heading">{t('sheet.allClients')}</h3>
+        </>
+      )}
+      <PickList loading={!items} stale={stale} empty={rest?.length === 0 && !showRecent ? t('sheet.clientNotFound') : null}>
+        {rest?.map(row)}
       </PickList>
     </Sheet>
   )
@@ -83,8 +103,10 @@ export interface LineDraft {
  * Phone: add a product (search, then quantity) or change an existing line.
  * Price, unit and discount are tucked under «Қосымша»: they rarely change from the price list.
  */
-export function ProductSheet({ units, initial, onSubmit, onDelete, onClose }: {
+export function ProductSheet({ units, clientId, initial, onSubmit, onDelete, onClose }: {
   units: Unit[]
+  /** The invoice's client: their usual products are listed first. */
+  clientId: number | null
   /** The line being changed; without it the sheet adds a new one. */
   initial?: LineDraft
   /** {@code again}: keep the sheet open for the next product. */
@@ -127,7 +149,7 @@ export function ProductSheet({ units, initial, onSubmit, onDelete, onClose }: {
   }
 
   if (!pick) {
-    return <ProductSearch onChoose={choose} onClose={onClose} onBack={initial ? () => setPick(initial.pick) : undefined} />
+    return <ProductSearch clientId={clientId} onChoose={choose} onClose={onClose} onBack={initial ? () => setPick(initial.pick) : undefined} />
   }
 
   return (
@@ -198,14 +220,15 @@ export function ProductSheet({ units, initial, onSubmit, onDelete, onClose }: {
   )
 }
 
-function ProductSearch({ onChoose, onClose, onBack }: {
+function ProductSearch({ clientId, onChoose, onClose, onBack }: {
+  clientId: number | null
   onChoose: (o: PickOption) => void
   onClose: () => void
   onBack?: () => void
 }) {
   const [query, setQuery] = useState('')
   const { t } = useTranslation()
-  const { items, stale } = useSearch(query, loadProducts)
+  const { items, stale } = useSearch(query, (q) => loadProducts(q, null, clientId))
   return (
     <Sheet title={t('sheet.pickProduct')} onClose={onClose} onBack={onBack}>
       <SheetSearch value={query} onChange={setQuery} placeholder={t('sheet.productSearch')} autoFocus />
@@ -215,6 +238,7 @@ function ProductSearch({ onChoose, onClose, onBack }: {
             <button type="button" className="pick-row" onClick={() => onChoose(o)}>
               <span className="pick-row__main">{o.label}</span>
               <span className="pick-row__sub">
+                {boughtHint(o.opt) && <span className="pick-row__bought">{boughtHint(o.opt)} · </span>}
                 <b>{fmtMoney(o.opt.price)} ₸</b>
                 {[fmtPack(o.opt.packAmount, o.opt.packUnit), o.opt.categoryName].filter(Boolean).map((x) => ` · ${x}`)}
               </span>

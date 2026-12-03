@@ -11,6 +11,7 @@ import type { Category, Product } from '../api/types'
 import { Alert } from '../components/Alert'
 import { Field } from '../components/Field'
 import { ConfirmModal, Modal } from '../components/Modal'
+import { MoreActions } from '../components/MoreActions'
 import { Pagination } from '../components/Pagination'
 import { RowActions, rowProps } from '../components/RowActions'
 import { useToast } from '../components/Toast'
@@ -77,41 +78,47 @@ export function ProductsPage() {
   return (
     <section className="page">
       <PageHeader eyebrow={t('products.eyebrow')} title={t('products.title')}>
-        {isAdmin && (
-          <Link className="btn btn--ghost" to="/products/grouping">
-            <Icon name="merge" />{t('products.grouping')}
+        <MoreActions>
+          {isAdmin && (
+            <Link className="btn btn--ghost" to="/products/grouping">
+              <Icon name="merge" />{t('products.grouping')}
+            </Link>
+          )}
+          <ExcelButton title={t('excel.pricesHint')} onExport={() => api.exports.prices({ q: list.q, categoryId })} />
+          <Link className="btn btn--outline" to={`/products/print${categoryId ? `?category=${categoryId}` : ''}`}>
+            <Icon name="print" />{t('products.print')}
           </Link>
-        )}
-        <ExcelButton title={t('excel.pricesHint')} onExport={() => api.exports.prices({ q: list.q, categoryId })} />
-        <Link className="btn btn--outline" to={`/products/print${categoryId ? `?category=${categoryId}` : ''}`}>
-          <Icon name="print" />{t('products.print')}
-        </Link>
+        </MoreActions>
       </PageHeader>
       <Toolbar
         onCreate={() => setEditing('new')}
         search={list.q}
         onSearch={list.search}
         searchPlaceholder={t('products.searchPlaceholder')}
-      >
-        <button className="btn btn--ghost" onClick={() => setManaging(true)}>
-          <Icon name="folder" />{t('products.categories')}
-        </button>
-        <select
-          className="input toolbar__select"
-          aria-label={t('products.categoryFilter')}
-          value={categoryId ?? ''}
-          onChange={(e) => {
-            setCategoryId(e.target.value ? Number(e.target.value) : null)
-            list.setPage(0)
-            list.reload()
-          }}
-        >
-          <option value="">{t('products.allCategories')}</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
-          ))}
-        </select>
-      </Toolbar>
+        activeFilters={categoryId ? 1 : 0}
+        filters={
+          <>
+            <button className="btn btn--ghost" onClick={() => setManaging(true)}>
+              <Icon name="folder" />{t('products.categories')}
+            </button>
+            <select
+              className="input toolbar__select"
+              aria-label={t('products.categoryFilter')}
+              value={categoryId ?? ''}
+              onChange={(e) => {
+                setCategoryId(e.target.value ? Number(e.target.value) : null)
+                list.setPage(0)
+                list.reload()
+              }}
+            >
+              <option value="">{t('products.allCategories')}</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+          </>
+        }
+      />
       {error && <Alert onClose={() => setError(null)}>{error}</Alert>}
       <div className={`table-wrap ${list.loading ? 'is-loading' : ''}`} aria-busy={list.loading}>
         <table className="table table--cards">

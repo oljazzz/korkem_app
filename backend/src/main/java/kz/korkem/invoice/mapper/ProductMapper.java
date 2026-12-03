@@ -24,11 +24,11 @@ public class ProductMapper {
     }
 
     /** The product itself ({@code variant} null) or one of its colours, as an invoice line choice. */
-    public ProductOption toOption(Product p, ProductVariant variant) {
+    public ProductOption toOption(Product p, ProductVariant variant, long timesBought) {
         Category c = p.getCategory();
         return new ProductOption(p.getId(), variant == null ? null : variant.getId(), p.lineName(variant), p.getName(),
                 variant == null ? null : variant.getName(), variant == null ? p.getPrice() : variant.effectivePrice(),
-                p.getPackAmount(), p.getPackUnit(), c == null ? null : c.getId(), c == null ? null : c.getName());
+                p.getPackAmount(), p.getPackUnit(), c == null ? null : c.getId(), c == null ? null : c.getName(), timesBought);
     }
 
     /** Sort order is left out: reordering the price list is not a change worth logging. */

@@ -112,7 +112,7 @@ export function ReportsPage() {
     <section className="page report">
       <PageHeader eyebrow={t('reports.eyebrow')} title={t('reports.title')}>
         <ExcelButton onExport={exportExcel} disabled={!report || rows.length === 0} />
-        <button className="btn btn--primary" onClick={() => window.print()} disabled={!report}>
+        <button className="btn btn--outline" onClick={() => window.print()} disabled={!report}>
           <Icon name="print" />
           {t('reports.print')}
         </button>
@@ -136,17 +136,18 @@ export function ReportsPage() {
                   p.items.map((c) => ({ id: c.id, label: c.label, hint: c.place ?? c.phone ?? undefined })))}
               />
             </div>
-            <select
-              className="input toolbar__select"
-              aria-label={t('reports.city')}
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              disabled={cities.length === 0}
-              title={cities.length === 0 ? t('reports.cityDisabled') : undefined}
-            >
-              <option value="">{cities.length === 0 ? t('reports.noCities') : t('reports.allCities')}</option>
-              {cities.map((c) => <option key={c.city} value={c.city}>{c.city} ({c.clients})</option>)}
-            </select>
+            {/* Shown once clients have towns entered; an always-disabled field only looks broken */}
+            {cities.length > 0 && (
+              <select
+                className="input toolbar__select"
+                aria-label={t('reports.city')}
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+              >
+                <option value="">{t('reports.allCities')}</option>
+                {cities.map((c) => <option key={c.city} value={c.city}>{c.city} ({c.clients})</option>)}
+              </select>
+            )}
           </>
         )}
       </div>

@@ -4,6 +4,7 @@ import { api } from '../api'
 import type { ClientSummary, InvoiceListItem } from '../api/types'
 import { useIsAdmin } from '../auth/AuthContext'
 import { Alert } from '../components/Alert'
+import { MoreActions } from '../components/MoreActions'
 import { Icon } from '../components/Icon'
 import { MergeClientsModal } from '../components/MergeClientsModal'
 import { WhatsAppButton } from '../components/WhatsAppButton'
@@ -79,22 +80,24 @@ export function ClientPage() {
           {c?.note && <p className="client__note">{c.note}</p>}
         </div>
         <div className="client__actions">
-          <button className="btn btn--ghost" onClick={() => setEditing(true)} disabled={!c}>
-            <Icon name="edit" />{t('client.edit')}
-          </button>
-          {isAdmin && (
-            <button className="btn btn--ghost" onClick={() => setMerging(true)} disabled={!c}
-              title={t('client.mergeTitle')}>
-              <Icon name="merge" />{t('client.merge')}
+          <MoreActions>
+            <button className="btn btn--ghost" onClick={() => setEditing(true)} disabled={!c}>
+              <Icon name="edit" />{t('client.edit')}
             </button>
-          )}
-          {c && hasDebt && (
-            <WhatsAppButton phones={phonesOf(c.phone)} label={t('whatsapp.remind')} className="btn btn--ghost"
-              text={() => debtText(c, unpaid, company.name, company.phone, t)} />
-          )}
-          <Link className="btn btn--ghost" to={`/clients/${id}/act`} title={t('client.actTitle')}>
-            <Icon name="report" />{t('client.act')}
-          </Link>
+            {isAdmin && (
+              <button className="btn btn--ghost" onClick={() => setMerging(true)} disabled={!c}
+                title={t('client.mergeTitle')}>
+                <Icon name="merge" />{t('client.merge')}
+              </button>
+            )}
+            {c && hasDebt && (
+              <WhatsAppButton phones={phonesOf(c.phone)} label={t('whatsapp.remind')} className="btn btn--ghost"
+                text={() => debtText(c, unpaid, company.name, company.phone, t)} />
+            )}
+            <Link className="btn btn--ghost" to={`/clients/${id}/act`} title={t('client.actTitle')}>
+              <Icon name="report" />{t('client.act')}
+            </Link>
+          </MoreActions>
           <button
             className="btn btn--outline"
             disabled={!data || data.invoiceCount === 0}

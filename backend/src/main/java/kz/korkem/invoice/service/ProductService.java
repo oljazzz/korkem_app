@@ -53,8 +53,8 @@ public class ProductService {
     }
 
     /** Choices for an invoice line: products without colours and each active colour. */
-    public List<ProductOption> options(String q, Long categoryId, int limit) {
-        var rows = optionQuery.find(q, categoryId, Math.clamp(limit, 1, MAX_OPTIONS));
+    public List<ProductOption> options(String q, Long categoryId, Long clientId, int limit) {
+        var rows = optionQuery.find(q, categoryId, clientId, Math.clamp(limit, 1, MAX_OPTIONS));
         Map<Long, Product> byId = products.findAllById(rows.stream().map(ProductOptionQuery.Row::productId).distinct().toList())
                 .stream().collect(Collectors.toMap(Product::getId, Function.identity()));
         List<ProductOption> result = new ArrayList<>();
@@ -63,7 +63,7 @@ public class ProductService {
             if (p == null) continue;
             ProductVariant variant = row.variantId() == null ? null
                     : p.getVariants().stream().filter(v -> Objects.equals(v.getId(), row.variantId())).findFirst().orElse(null);
-            result.add(mapper.toOption(p, variant));
+            result.add(mapper.toOption(p, variant, row.timesBought()));
         }
         return result;
     }

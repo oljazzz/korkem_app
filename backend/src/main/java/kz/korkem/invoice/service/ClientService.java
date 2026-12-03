@@ -41,6 +41,13 @@ public class ClientService {
         return PageResponse.of(result, c -> mapper.toDto(c, debts.getOrDefault(c.getId(), BigDecimal.ZERO)));
     }
 
+    /** Clients who were invoiced most recently: the likely next ones on a new invoice. */
+    public List<ClientDto> recent(int limit) {
+        List<Client> result = clients.recent(Math.clamp(limit, 1, 20));
+        Map<Long, BigDecimal> debts = balances.debts(result.stream().map(Client::getId).toList());
+        return result.stream().map(c -> mapper.toDto(c, debts.getOrDefault(c.getId(), BigDecimal.ZERO))).toList();
+    }
+
     /** Towns/markets entered for clients, with how many clients each has. */
     public List<CityCount> cities() {
         return clients.cities().stream().map(r -> new CityCount((String) r[0], (Long) r[1])).toList();

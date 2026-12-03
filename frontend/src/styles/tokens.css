@@ -141,6 +141,9 @@
   --info-soft: var(--kr-info-100);
   --success: var(--kr-green-600);
   --success-soft: var(--kr-green-100);
+  /* Text on the soft fills: 4.5:1 or more (the plain tones are for marks and icons) */
+  --success-text: var(--kr-green-700);
+  --info-text: var(--kr-info-700);
   --warning: var(--kr-warning-600);
   --warning-soft: var(--kr-warning-100);
   --danger: var(--kr-danger-600);
@@ -197,6 +200,8 @@
   --info-soft: #12303d;
   --success: var(--kr-green-400);
   --success-soft: #23361c;
+  --success-text: var(--kr-green-400);
+  --info-text: #3fb0e0;
   --warning: #f4b27e;
   --warning-soft: #3a2a1d;
   --danger: #f38d8c;

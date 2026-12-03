@@ -311,8 +311,8 @@ input[type='checkbox']:checked {
 .chart { position: relative; }
 .chart svg { display: block; width: 100%; height: 240px; overflow: visible; }
 .chart__grid { stroke: var(--chart-grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.chart__tick { fill: var(--text-muted); font-size: 11px; }
-.chart__peak { fill: var(--text-secondary); font-size: 11px; font-weight: var(--kr-weight-bold); }
+.chart__tick { fill: var(--text-muted); font-size: 12px; }
+.chart__peak { fill: var(--text-secondary); font-size: 12px; font-weight: var(--kr-weight-bold); }
 .chart__bar { fill: var(--chart); transition: opacity 0.12s; }
 .chart__bar.is-dim { opacity: 0.35; }
 .chart__tip {
@@ -703,7 +703,7 @@ input[type='checkbox']:checked {
   .tabbar__link {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0;
     border: 0; background: none; color: var(--text-on-inverse-muted); text-decoration: none; cursor: pointer;
-    font: inherit; font-size: 11px; font-weight: var(--kr-weight-semibold);
+    font: inherit; font-size: var(--kr-font-02); font-weight: var(--kr-weight-semibold);
   }
   .tabbar__link span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
   .tabbar__link.is-active { color: var(--text-on-inverse); }
@@ -762,15 +762,15 @@ input[type='checkbox']:checked {
 /* Payment status pill: text + tone, never colour alone */
 .status { display: inline-flex; align-items: center; gap: 6px; padding: 2px var(--kr-mu050); border-radius: var(--kr-radius-pill); font-size: var(--kr-font-03); font-weight: var(--kr-weight-semibold); white-space: nowrap; }
 .status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.status--paid { background: var(--success-soft, var(--brand-soft)); color: var(--success); }
+.status--paid { background: var(--success-soft, var(--brand-soft)); color: var(--success-text); }
 .status--partial { background: var(--warning-soft); color: var(--text); }
 .status--partial::before { background: var(--warning); }
 .status--unpaid { background: var(--danger-soft); color: var(--danger); }
 
 /* ---------- Audit log ---------- */
 .page-intro { margin: calc(-1 * var(--kr-mu050)) 0 var(--kr-mu100); color: var(--text-secondary); font-size: var(--kr-font-04); }
-.status--audit-create { background: var(--success-soft, var(--brand-soft)); color: var(--success); }
-.status--audit-update { background: var(--info-soft); color: var(--info); }
+.status--audit-create { background: var(--success-soft, var(--brand-soft)); color: var(--success-text); }
+.status--audit-update { background: var(--info-soft); color: var(--info-text); }
 .status--audit-delete { background: var(--danger-soft); color: var(--danger); }
 .status--audit-merge { background: var(--warning-soft); color: var(--text); }
 .status--audit-merge::before { background: var(--warning); }
@@ -1124,6 +1124,8 @@ html.has-sheet, html.has-sheet body { overflow: hidden; }
 .pick-row__main { font-size: var(--kr-font-05); font-weight: var(--kr-weight-semibold); line-height: 1.3; }
 .pick-row__sub { font-size: var(--kr-font-03); color: var(--text-secondary); }
 .pick-row__sub b { color: var(--text); }
+.pick-row__bought { color: var(--text-link); font-weight: var(--kr-weight-semibold); }
+.pick-heading { margin: var(--kr-mu100) 0 0; font-size: var(--kr-font-03); font-weight: var(--kr-weight-semibold); color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
 .pick-detail { display: flex; flex-direction: column; gap: var(--kr-mu100); }
 .pick-detail__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--kr-mu075); }
 .pick-detail__name { font-size: var(--kr-font-07); font-weight: var(--kr-weight-bold); line-height: 1.25; }
@@ -1250,3 +1252,81 @@ html.has-sheet, html.has-sheet body { overflow: hidden; }
   color: var(--text); font: inherit; text-align: left; white-space: nowrap; cursor: pointer;
 }
 .wa-menu__item:hover, .wa-menu__item:focus-visible { background: var(--brand-soft); }
+
+/* ---------- Mobile UX pass ---------- */
+/* Below 861px the table wrapper scrolls sideways, so it is the sticky header's scroll box:
+   an offset there would push the header below the first row. */
+@media (max-width: 860px) { .table th { top: 0; } }
+
+/* Foldable filters: inline on wider screens, behind «Сүзгі» on phones */
+.toolbar__filters { display: contents; }
+.toolbar__filter-toggle { display: none; }
+.toolbar__filter-count {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: var(--kr-radius-pill); background: var(--brand); color: var(--text-on-brand);
+  font-size: var(--kr-font-02); font-weight: var(--kr-weight-bold);
+}
+@media (max-width: 760px) {
+  .toolbar--sticky:has(.toolbar__filter-toggle) { flex-wrap: wrap; }
+  .toolbar--sticky:has(.toolbar__filter-toggle) .toolbar__search { width: auto; flex: 1 1 0; min-width: 0; }
+  .toolbar__filter-toggle { display: inline-flex; flex: none; width: var(--kr-control-m); padding: 0; justify-content: center; position: relative; }
+  .toolbar__filter-toggle .btn__label { display: none; }
+  .toolbar__filter-toggle.is-set { border-color: var(--brand); color: var(--brand); }
+  .toolbar__filter-count { position: absolute; top: -6px; right: -6px; }
+  .toolbar__filters { display: none; }
+  .toolbar__filters.is-open { display: flex; flex-wrap: wrap; gap: var(--kr-mu050); width: 100%; }
+  .toolbar__filters.is-open > * { flex: 1 1 100%; }
+  .toolbar__filters.is-open > .btn { flex: 1 1 auto; }
+}
+
+/* Secondary page actions: inline on wider screens, a «⋯» menu on phones */
+.more-actions, .more-actions__items { display: contents; }
+.more-actions__toggle { display: none; }
+@media (max-width: 760px) {
+  .more-actions { display: block; position: relative; flex: none; order: -1; }
+  .more-actions__toggle { display: inline-flex; width: var(--kr-control-m); }
+  .more-actions__items { display: none; }
+  .more-actions__items.is-open {
+    position: absolute; z-index: 45; top: calc(100% + 4px); left: 0; min-width: 240px;
+    display: flex; flex-direction: column; padding: var(--kr-mu050);
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--kr-radius-l); box-shadow: var(--kr-shadow-l);
+  }
+  .page-head__actions .more-actions__items.is-open { left: auto; right: 0; }
+  .more-actions__items.is-open .btn, .more-actions__items.is-open .wa-menu > .btn {
+    width: 100%; justify-content: flex-start; min-height: 48px; border: 0; background: none; color: var(--text);
+  }
+  .more-actions__items.is-open .btn:hover { background: var(--surface-sunken); }
+  .more-actions__items.is-open .wa-menu { display: block; }
+  .page-head__actions { flex-wrap: nowrap; }
+  .page-head__actions .more-actions { order: 0; }
+  /* Only the «⋯» menu: it sits at the right of the title, so its list opens on screen */
+  .page-head:has(> .page-head__actions > .more-actions:only-child) { flex-wrap: nowrap; align-items: flex-start; }
+  .page-head__actions:has(> .more-actions:only-child) { width: auto; flex: none; }
+  /* Client card: the new invoice gets the full first row; «⋯» and repeat share the second */
+  .client__actions { width: 100%; flex-wrap: wrap; }
+  .client__actions > .btn { flex: 1 1 0; min-width: 0; justify-content: center; }
+  .client__actions > .btn--primary { flex-basis: 100%; order: -2; }
+
+  /* Period presets: two full rows instead of a strip cut off at the edge */
+  .chips--period { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; width: 100%; overflow: visible; background: var(--border-strong); }
+  .chips--period .chip { background: var(--surface); padding: 0 4px; white-space: nowrap; }
+  .chips--period .chip.is-active { background: var(--brand); }
+  .chips--period .chip + .chip { border-left: 0; }
+  .chips--period .chip:last-child { grid-column: span 2; }
+}
+
+/* Touch: every control at least 44px tall without changing the layout around it */
+@media (max-width: 760px), (pointer: coarse) {
+  .pager__btn { width: 44px; height: 44px; }
+  .card__head .text-link, .variant-pills__more {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--kr-mu050); margin: -10px calc(-1 * var(--kr-mu050));
+  }
+  .filter-chip .icon-btn, .alert__close { width: 44px; height: 44px; }
+  .alert__close { margin: -10px -12px -10px 0; }
+}
+
+/* Nothing to show: a record that does not exist or could not load */
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: var(--kr-mu075); max-width: 480px; margin: var(--kr-mu200) auto; padding: var(--kr-mu200) var(--kr-mu150); text-align: center; }
+.empty-state > svg { color: var(--text-muted); }
+.empty-state__title { margin: 0; font-size: var(--kr-font-07); }
+.empty-state p { margin: 0; }

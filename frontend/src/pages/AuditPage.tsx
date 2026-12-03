@@ -76,28 +76,33 @@ export function AuditPage() {
       <PageHeader eyebrow={t('audit.eyebrow')} title={t('audit.title')} />
       <p className="page-intro">{t('audit.intro')}</p>
 
-      <Toolbar>
-        <select className="input toolbar__select" aria-label={t('audit.colObject')} value={entityType}
-          onChange={(e) => refilter(setEntityType)(e.target.value as AuditEntityType | '')}>
-          <option value="">{t('audit.allTypes')}</option>
-          {TYPES.map((x) => <option key={x} value={x}>{t(`audit.entity.${x}`)}</option>)}
-        </select>
-        <select className="input toolbar__select" aria-label={t('audit.colAction')} value={action}
-          onChange={(e) => refilter(setAction)(e.target.value as AuditAction | '')}>
-          <option value="">{t('audit.allActions')}</option>
-          {ACTIONS.map((x) => <option key={x} value={x}>{t(`audit.action.${x}`)}</option>)}
-        </select>
-        <select className="input toolbar__select" aria-label={t('audit.colUser')} value={username}
-          onChange={(e) => refilter(setUsername)(e.target.value)}>
-          <option value="">{t('audit.allUsers')}</option>
-          {users.map((u) => <option key={u.id} value={u.username}>{u.username}</option>)}
-        </select>
-        <div className="daterange" role="group" aria-label={t('period.group')}>
-          <DateInput value={from} max={to || undefined} ariaLabel={t('period.from')} onChange={refilter(setFrom)} />
-          <span aria-hidden="true">—</span>
-          <DateInput value={to} min={from || undefined} ariaLabel={t('period.to')} onChange={refilter(setTo)} />
-        </div>
-      </Toolbar>
+      <Toolbar
+        activeFilters={[entityType, action, username, from || to].filter(Boolean).length}
+        filters={
+          <>
+            <select className="input toolbar__select" aria-label={t('audit.colObject')} value={entityType}
+              onChange={(e) => refilter(setEntityType)(e.target.value as AuditEntityType | '')}>
+              <option value="">{t('audit.allTypes')}</option>
+              {TYPES.map((x) => <option key={x} value={x}>{t(`audit.entity.${x}`)}</option>)}
+            </select>
+            <select className="input toolbar__select" aria-label={t('audit.colAction')} value={action}
+              onChange={(e) => refilter(setAction)(e.target.value as AuditAction | '')}>
+              <option value="">{t('audit.allActions')}</option>
+              {ACTIONS.map((x) => <option key={x} value={x}>{t(`audit.action.${x}`)}</option>)}
+            </select>
+            <select className="input toolbar__select" aria-label={t('audit.colUser')} value={username}
+              onChange={(e) => refilter(setUsername)(e.target.value)}>
+              <option value="">{t('audit.allUsers')}</option>
+              {users.map((u) => <option key={u.id} value={u.username}>{u.username}</option>)}
+            </select>
+            <div className="daterange" role="group" aria-label={t('period.group')}>
+              <DateInput value={from} max={to || undefined} ariaLabel={t('period.from')} onChange={refilter(setFrom)} />
+              <span aria-hidden="true">—</span>
+              <DateInput value={to} min={from || undefined} ariaLabel={t('period.to')} onChange={refilter(setTo)} />
+            </div>
+          </>
+        }
+      />
 
       {objectId && (
         <div className="filter-chip-row">

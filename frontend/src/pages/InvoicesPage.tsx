@@ -110,31 +110,35 @@ export function InvoicesPage() {
         search={list.q}
         onSearch={list.search}
         searchPlaceholder={t('invoices.searchPlaceholder')}
-      >
-        <div className="daterange" role="group" aria-label={t('period.group')}>
-          <DateInput value={from} max={to || undefined} ariaLabel={t('period.from')} onChange={(v) => setPeriod(v, to)} />
-          <span aria-hidden="true">—</span>
-          <DateInput value={to} min={from || undefined} ariaLabel={t('period.to')} onChange={(v) => setPeriod(from, v)} />
-          {(from || to) && (
-            <button className="btn btn--ghost btn--s" onClick={() => setPeriod('', '')}>{t('common.clear')}</button>
-          )}
-        </div>
-        <label className="checkbox toolbar__toggle">
-          <input
-            type="checkbox"
-            checked={dueOnly}
-            onChange={(e) => {
-              setDueOnly(e.target.checked)
-              list.setPage(0)
-              list.reload()
-            }}
-          />
-          {t('invoices.unpaidOnly')}
-        </label>
-        <ExcelButton title={t('excel.invoicesHint')} onExport={() => api.exports.invoices({
-          q: list.q, from: from || null, to: to || null, clientId, dueOnly: dueOnly ? 'true' : null,
-        })} />
-      </Toolbar>
+        activeFilters={(from || to ? 1 : 0) + (dueOnly ? 1 : 0)}
+        filters={
+          <>
+            <div className="daterange" role="group" aria-label={t('period.group')}>
+              <DateInput value={from} max={to || undefined} ariaLabel={t('period.from')} onChange={(v) => setPeriod(v, to)} />
+              <span aria-hidden="true">—</span>
+              <DateInput value={to} min={from || undefined} ariaLabel={t('period.to')} onChange={(v) => setPeriod(from, v)} />
+              {(from || to) && (
+                <button className="btn btn--ghost btn--s" onClick={() => setPeriod('', '')}>{t('common.clear')}</button>
+              )}
+            </div>
+            <label className="checkbox toolbar__toggle">
+              <input
+                type="checkbox"
+                checked={dueOnly}
+                onChange={(e) => {
+                  setDueOnly(e.target.checked)
+                  list.setPage(0)
+                  list.reload()
+                }}
+              />
+              {t('invoices.unpaidOnly')}
+            </label>
+            <ExcelButton title={t('excel.invoicesHint')} onExport={() => api.exports.invoices({
+              q: list.q, from: from || null, to: to || null, clientId, dueOnly: dueOnly ? 'true' : null,
+            })} />
+          </>
+        }
+      />
 
       {clientId && (
         <div className="filter-chip-row">

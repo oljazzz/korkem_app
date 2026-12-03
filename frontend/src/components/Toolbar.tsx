@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Icon } from './Icon'
 import { SkeletonRows } from './Skeleton'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +10,13 @@ interface Props {
   onSearch?: (v: string) => void
   searchPlaceholder?: string
   createLabel?: string
+  /**
+   * Filters shown in the row on wider screens; on phones they fold behind a «Сүзгі» button
+   * so the sticky toolbar stays one line tall.
+   */
+  filters?: ReactNode
+  /** How many filters are set, shown on the fold button. */
+  activeFilters?: number
   children?: ReactNode
 }
 
@@ -21,6 +28,8 @@ interface Props {
 export function Toolbar(p: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const { t } = useTranslation()
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const filtersId = useId()
 
   useEffect(() => {
     const el = ref.current
@@ -50,6 +59,17 @@ export function Toolbar(p: Props) {
             onChange={(e) => p.onSearch!(e.target.value)}
           />
         </label>
+      )}
+      {p.filters && (
+        <>
+          <button type="button" className={`btn btn--outline toolbar__filter-toggle ${p.activeFilters ? 'is-set' : ''}`}
+            aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen((o) => !o)}>
+            <Icon name="filter" />
+            <span className="btn__label">{t('common.filters')}</span>
+            {!!p.activeFilters && <span className="toolbar__filter-count">{p.activeFilters}</span>}
+          </button>
+          <div id={filtersId} className={`toolbar__filters ${filtersOpen ? 'is-open' : ''}`}>{p.filters}</div>
+        </>
       )}
       {p.children}
       <span className="toolbar__sep" />

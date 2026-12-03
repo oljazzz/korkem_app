@@ -27,12 +27,13 @@ public class ProductController {
         return products.search(q, categoryId, page, size);
     }
 
-    /** Picker for invoice lines, matched word by word ("статус ақ"). */
+    /** Picker for invoice lines, matched word by word ("статус ақ"); a client's usual products first. */
     @GetMapping("/options")
     public List<ProductOption> options(@RequestParam(defaultValue = "") String q,
                                        @RequestParam(required = false) Long categoryId,
+                                       @RequestParam(required = false) Long clientId,
                                        @RequestParam(defaultValue = "30") int limit) {
-        return products.options(q, categoryId, limit);
+        return products.options(q, categoryId, clientId, limit);
     }
 
     @GetMapping("/{id}")

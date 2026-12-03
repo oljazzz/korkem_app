@@ -83,6 +83,8 @@ export function InvoiceEditPage() {
   const [busy, setBusy] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // The invoice could not be opened (deleted, wrong link, no connection): nothing to edit
+  const [loadError, setLoadError] = useState<{ notFound: boolean; message: string } | null>(null)
   const { blocker, allowNextNavigation } = useUnsavedGuard(dirty)
   const [searchParams] = useSearchParams()
   const [payment, setPayment] = useState<PaymentState | null>(null)
@@ -110,7 +112,7 @@ export function InvoiceEditPage() {
         setLines(inv.lines.map((l) => ({ ...l, key: keySeq++ })))
         setPayment(paymentState(inv))
       })
-      .catch((e: Error) => setError(e.message))
+      .catch((e: Error) => setLoadError({ notFound: e instanceof ApiError && (e.status === 404 || e.status === 400), message: e.message }))
       .finally(() => setLoading(false))
   }, [id, isNew])
 
@@ -266,6 +268,19 @@ export function InvoiceEditPage() {
   }
 
   if (loading) return <section className="page"><p className="muted">{t('common.loading')}</p></section>
+  if (loadError) {
+    return (
+      <section className="page">
+        <div className="breadcrumbs"><Link to="/invoices">{t('invoiceEdit.breadcrumb')}</Link></div>
+        <div className="card empty-state" role="alert">
+          <Icon name={loadError.notFound ? 'invoice' : 'warning'} size={32} />
+          <h1 className="empty-state__title">{loadError.notFound ? t('invoiceEdit.notFound') : t('invoiceEdit.loadFailed')}</h1>
+          <p className="muted">{loadError.notFound ? t('invoiceEdit.notFoundHint') : loadError.message}</p>
+          <Link className="btn btn--primary" to="/invoices">{t('invoiceEdit.backToList')}</Link>
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section className="page page--editor">
@@ -446,6 +461,7 @@ export function InvoiceEditPage() {
         ) : (
         <QuickAdd
           units={units}
+          clientId={client?.id ?? null}
           nextSort={nextSort}
           onAdd={(line) => {
             setLines((ls) => [...ls, line])
@@ -511,6 +527,7 @@ export function InvoiceEditPage() {
         <ProductSheet
           key={productSheet === 'new' ? 'new' : productSheet.key}
           units={units}
+          clientId={client?.id ?? null}
           initial={productSheet === 'new' ? undefined : lineToDraft(productSheet)}
           onClose={() => setProductSheet(null)}
           onDelete={productSheet === 'new' ? undefined : () => {
@@ -535,6 +552,7 @@ export function InvoiceEditPage() {
           line={editingLine}
           nextSort={nextSort}
           units={units}
+          clientId={client?.id ?? null}
           categories={categories}
           onClose={() => setEditingLine(null)}
           onSave={upsertLine}
@@ -596,8 +614,9 @@ function paymentState(inv: Invoice): PaymentState {
 }
 
 /** Inline entry bar: product → quantity → Enter adds the line and returns focus to the product field. */
-function QuickAdd({ units, nextSort, onAdd }: {
+function QuickAdd({ units, clientId, nextSort, onAdd }: {
   units: Unit[]
+  clientId: number | null
   nextSort: number
   onAdd: (line: Line) => void
 }) {
@@ -677,7 +696,7 @@ function QuickAdd({ units, nextSort, onAdd }: {
               requestAnimationFrame(() => qtyRef.current?.focus())
             }
           }}
-          load={(text) => loadProducts(text)}
+          load={(text) => loadProducts(text, null, clientId)}
         />
       </label>
       <label className="stack">
@@ -730,10 +749,11 @@ function QuickAdd({ units, nextSort, onAdd }: {
 }
 
 /** Edits an existing line (opened from the row's edit button or by double-click). */
-function LineForm({ line, nextSort, units, categories, onClose, onSave }: {
+function LineForm({ line, nextSort, units, clientId, categories, onClose, onSave }: {
   line: Line
   nextSort: number
   units: Unit[]
+  clientId: number | null
   categories: Category[]
   onClose: () => void
   onSave: (l: Line) => void
@@ -808,7 +828,7 @@ function LineForm({ line, nextSort, units, categories, onClose, onSave }: {
                 requestAnimationFrame(() => qtyRef.current?.focus())
               }
             }}
-            load={(text) => loadProducts(text, categoryId)}
+            load={(text) => loadProducts(text, categoryId, clientId)}
           />
           {productId && variantId && (
             <ColourChips

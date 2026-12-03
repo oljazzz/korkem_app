@@ -52,7 +52,8 @@ export function LoginPage() {
         <p className="muted">{t('login.intro')}</p>
         <label className="stack">
           <span className="stack__label">{t('login.username')}</span>
-          <input className="input" autoComplete="username" autoFocus value={username} onChange={(e) => setUsername(e.target.value)} />
+          <input className="input" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+            autoFocus value={username} onChange={(e) => setUsername(e.target.value)} />
         </label>
         <label className="stack">
           <span className="stack__label">{t('login.password')}</span>

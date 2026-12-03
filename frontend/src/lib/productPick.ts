@@ -1,17 +1,24 @@
 import { api } from '../api'
 import type { Product, ProductOption as ProductPick, ProductVariant } from '../api/types'
 import type { Option } from '../components/AsyncSelect'
+import { t } from '../i18n'
 import { fmtMoney, fmtPack } from './format'
 
 export type PickOption = Option & { opt: ProductPick }
 
-/** Products without colours and each colour of the rest; colours get negative ids so they never clash. */
-export const loadProducts = (text: string, categoryId: number | null = null): Promise<PickOption[]> =>
-  api.products.options(text, categoryId).then((items) =>
+/** "Bought 3 times" for a client's usual products, otherwise nothing. */
+export const boughtHint = (o: ProductPick) => (o.timesBought ? t('sheet.timesBought', { count: o.timesBought }) : null)
+
+/**
+ * Products without colours and each colour of the rest; colours get negative ids so they never clash.
+ * With a client, what they usually buy comes first.
+ */
+export const loadProducts = (text: string, categoryId: number | null = null, clientId: number | null = null): Promise<PickOption[]> =>
+  api.products.options(text, categoryId, clientId).then((items) =>
     items.map((o) => ({
       id: o.variantId ? -o.variantId : o.productId,
       label: o.label,
-      hint: [`${fmtMoney(o.price)} ₸`, fmtPack(o.packAmount, o.packUnit) || null, o.categoryName].filter(Boolean).join(' · '),
+      hint: [boughtHint(o), `${fmtMoney(o.price)} ₸`, fmtPack(o.packAmount, o.packUnit) || null, o.categoryName].filter(Boolean).join(' · '),
       opt: o,
     })),
   )

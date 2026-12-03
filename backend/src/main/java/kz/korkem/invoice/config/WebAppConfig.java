@@ -28,6 +28,9 @@ public class WebAppConfig implements WebMvcConfigurer {
         registry.addResourceHandler("/**")
                 .addResourceLocations("classpath:/static/")
                 .setCacheControl(CacheControl.noCache())
+                // Files in the jar all carry the same fixed build date (reproducible builds), so the browser's
+                // "changed since?" check would answer "no" after every deploy and keep the old index.html
+                .setUseLastModified(false)
                 .resourceChain(true)
                 .addResolver(new PathResourceResolver() {
                     @Override

@@ -5,16 +5,8 @@ import { AccountModal } from './AccountModal'
 import { Icon, type IconName } from './Icon'
 import { Logo } from './Ornament'
 import { useTranslation } from 'react-i18next'
+import { applyTheme, currentTheme, onSystemThemeChange, saveTheme, type Theme } from '../lib/theme'
 
-type Theme = 'light' | 'dark'
-
-function readTheme(): Theme {
-  try {
-    return localStorage.getItem('korkem_theme') === 'dark' ? 'dark' : 'light'
-  } catch {
-    return 'light'
-  }
-}
 
 type NavItem = { to: string; label: NavKey; short?: NavKey; icon: IconName; end?: boolean; adminOnly?: boolean; tab?: boolean }
 
@@ -36,19 +28,18 @@ const NAV: NavItem[] = [
 export function Layout() {
   const { user, logout } = useAuth()
   const { t } = useTranslation()
-  const [theme, setTheme] = useState<Theme>(readTheme)
+  const [theme, setTheme] = useState<Theme>(currentTheme)
   const [account, setAccount] = useState(false)
   const nav = NAV.filter((n) => !n.adminOnly || user?.role === 'ADMIN')
-  const toggleTheme = () => setTheme(theme === 'light' ? 'dark' : 'light')
+  // Picking a theme here overrides the system setting from then on
+  const toggleTheme = () => {
+    const next = theme === 'light' ? 'dark' : 'light'
+    saveTheme(next)
+    setTheme(next)
+  }
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    try {
-      localStorage.setItem('korkem_theme', theme)
-    } catch {
-      /* storage may be blocked; ignore */
-    }
-  }, [theme])
+  useEffect(() => applyTheme(theme), [theme])
+  useEffect(() => onSystemThemeChange(setTheme), [])
 
   return (
     <div className="shell">

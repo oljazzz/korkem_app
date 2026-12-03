@@ -129,6 +129,8 @@ export interface ProductOption {
   packUnit: 'KG' | 'L' | null
   categoryId: number | null
   categoryName: string | null
+  /** On how many of the chosen client's invoices it appears (0 without a client). */
+  timesBought?: number
 }
 
 export interface GroupMember {
