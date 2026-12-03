@@ -121,7 +121,7 @@ export function ProductsPage() {
       />
       {error && <Alert onClose={() => setError(null)}>{error}</Alert>}
       <div className={`table-wrap ${list.loading ? 'is-loading' : ''}`} aria-busy={list.loading}>
-        <table className="table table--cards">
+        <table className="table table--cards table--products">
           <thead>
             <tr>
               <th>{t('products.colName')}</th>
@@ -234,6 +234,11 @@ function GroupRows({ title, items, collapsed, onToggle, onEditGroup, selectedId,
           <tr key={p.id} {...rowProps(() => onOpen(p), onDelete ? () => onDelete(p) : undefined, selectedId === p.id)}>
             <td className="indent" data-title>
               <span className="strong">{p.name}</span>
+              {p.packAmount && (
+                <span className="product-line">
+                  {fmtPack(p.packAmount, p.packUnit)}{p.price > 0 && ` · ${fmtPricePerBase(p.price, p.packAmount, p.packUnit)}`}
+                </span>
+              )}
               {p.variants.length > 0 && <VariantPills product={p} />}
             </td>
             <td className={`num ${p.packAmount ? '' : 'muted-cell'}`} data-label={t('products.colPack')}>{p.packAmount ? fmtPack(p.packAmount, p.packUnit) : '—'}</td>

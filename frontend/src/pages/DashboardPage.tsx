@@ -24,22 +24,32 @@ function greeting(): 'night' | 'morning' | 'day' | 'evening' {
   return 'evening'
 }
 
+/** What the dashboard showed last, kept for this tab's session and only for the same user. */
+let shown: { owner: string; recent?: InvoiceListItem[]; debts?: Debts; data?: Dashboard } = { owner: '' }
+function remember(owner: string, part: Omit<typeof shown, 'owner'>) {
+  shown = shown.owner === owner ? { ...shown, ...part } : { owner, ...part }
+}
+
 export function DashboardPage() {
   const { user } = useAuth()
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const owner = user?.username ?? ''
   const [range, setRange] = useState<[string, string]>(() => periodRange('12m'))
-  const [recent, setRecent] = useState<InvoiceListItem[] | null>(null)
-  const [data, setData] = useState<Dashboard | null>(null)
+  // A return visit shows what was on screen last time at once, then refreshes it in place
+  const cached = shown.owner === owner ? shown : null
+  const [recent, setRecent] = useState<InvoiceListItem[] | null>(cached?.recent ?? null)
+  const [data, setData] = useState<Dashboard | null>(
+    cached?.data && cached.data.from === range[0] && cached.data.to === range[1] ? cached.data : null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  const [debts, setDebts] = useState<Debts | null>(null)
+  const [debts, setDebts] = useState<Debts | null>(cached?.debts ?? null)
 
   // Receivables do not depend on the selected period
   useEffect(() => {
-    api.clients.debtors(5).then(setDebts).catch(() => setDebts(null))
-    api.invoices.list({ size: 5 }).then((p) => setRecent(p.items)).catch(() => setRecent([]))
-  }, [])
+    api.clients.debtors(5).then((d) => { remember(owner, { debts: d }); setDebts(d) }).catch(() => setDebts(null))
+    api.invoices.list({ size: 5 }).then((p) => { remember(owner, { recent: p.items }); setRecent(p.items) }).catch(() => setRecent([]))
+  }, [owner])
 
   useEffect(() => {
     let cancelled = false
@@ -48,6 +58,7 @@ export function DashboardPage() {
       .dashboard(range[0], range[1])
       .then((d) => {
         if (!cancelled) {
+          remember(owner, { data: d })
           setData(d)
           setError(null)
         }
@@ -57,7 +68,7 @@ export function DashboardPage() {
     return () => {
       cancelled = true
     }
-  }, [range])
+  }, [range, owner])
 
   const series = useMemo(
     () =>
@@ -78,7 +89,8 @@ export function DashboardPage() {
           <h1 className="page-title">
             {t(`dashboard.greeting.${greeting()}`)}, {user?.firstName || user?.username}
           </h1>
-          {data?.lastInvoiceAt && <p className="muted">{t('dashboard.lastInvoice', { date: fmtDate(data.lastInvoiceAt) })}</p>}
+          {/* Always rendered, so the page does not jump when the data arrives */}
+          <p className="muted">{data?.lastInvoiceAt ? t('dashboard.lastInvoice', { date: fmtDate(data.lastInvoiceAt) }) : '\u00a0'}</p>
         </div>
         <Horns width={120} className="dash__horns" strokeWidth={2} />
         <Link to="/invoices/new" className="btn btn--primary btn--lg dash__create">
@@ -147,11 +159,9 @@ export function DashboardPage() {
 
       {error && <Alert onClose={() => setError(null)}>{error}</Alert>}
 
-      {data && (
-        <p className="kpis__note">
-          {t('dashboard.compared', { range: previousRange(data.from, data.to) })}
-        </p>
-      )}
+      <p className="kpis__note">
+        {data ? t('dashboard.compared', { range: previousRange(data.from, data.to) }) : '\u00a0'}
+      </p>
       <div className={`kpis ${loading ? 'is-loading' : ''}`}>
         <Stat label={t('dashboard.revenue')} value={data?.current.revenue} prev={data?.previous.revenue} money />
         <Stat label={t('dashboard.invoicesKpi')} value={data?.current.invoices} prev={data?.previous.invoices} />
@@ -278,7 +288,7 @@ function Stat({ label, value, prev, money }: { label: string; value?: number; pr
       ) : (
         <div className="stat__delta">&nbsp;</div>
       )}
-      {money && value !== undefined && <div className="stat__exact">{fmtMoney(value)} ₸</div>}
+      {money && <div className="stat__exact">{value !== undefined ? `${fmtMoney(value)} ₸` : '\u00a0'}</div>}
     </div>
   )
 }

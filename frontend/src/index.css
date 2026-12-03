@@ -289,7 +289,7 @@ input[type='checkbox']:checked {
 
 /* KPI (Mozaic: label · value · trend) */
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--kr-mu100); margin-bottom: var(--kr-mu150); transition: opacity var(--kr-motion); }
-.kpis.is-loading, .summary.is-loading { opacity: 0.55; }
+.kpis.is-loading, .summary.is-loading { opacity: 0.55; transition-delay: 0.4s; }
 .stat { position: relative; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--kr-radius-l); padding: var(--kr-mu100) var(--kr-mu125); box-shadow: var(--kr-shadow-s); overflow: hidden; }
 .stat:first-child { background: var(--kr-green-600); border-color: var(--kr-green-600); color: #fff; }
 .stat:first-child .stat__label, .stat:first-child .stat__exact, .stat:first-child .stat__delta span { color: #ffffff; }
@@ -505,11 +505,6 @@ input[type='checkbox']:checked {
 .notice > svg { color: var(--kr-green-400); flex: none; }
 .notice .icon-btn { color: var(--kr-slate-300); width: 32px; height: 32px; }
 .notice .icon-btn:hover { background: var(--kr-slate-700); color: #fff; }
-@media (prefers-reduced-motion: no-preference) {
-  .notice { animation: notice-in 0.2s ease-out; }
-  @keyframes notice-in { from { opacity: 0; transform: translate(-50%, 8px); } }
-}
-
 @media (max-width: 1100px) {
   .quick-add { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .quick-add__product { grid-column: 1 / -1; }
@@ -638,11 +633,8 @@ input[type='checkbox']:checked {
 .skeleton--chart { height: 240px; border-radius: var(--kr-radius-m); }
 .skeleton--line { height: 14px; }
 .skeleton-list { display: flex; flex-direction: column; gap: 22px; padding-block: 6px; }
-@media (prefers-reduced-motion: no-preference) {
-  .skeleton { animation: skeleton-shimmer 1.4s ease-in-out infinite; }
-  @keyframes skeleton-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-}
-.table-wrap.is-loading tbody { opacity: 0.6; transition: opacity var(--kr-motion); }
+/* Dim stale rows only when loading is slow; a quick reload must not flash */
+.table-wrap.is-loading tbody { opacity: 0.6; transition: opacity var(--kr-motion) 0.4s; }
 
 @media (max-width: 760px) {
   .table--cards .skeleton-row { display: block; padding: var(--kr-mu075) var(--kr-mu100); }
@@ -1081,10 +1073,12 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .btn--ghost:active:not(:disabled), .icon-btn:active, .chip:active, .group-row__toggle:active { background: var(--surface-sunken); }
   .tabbar__link:active { opacity: 0.7; }
 }
-/* Picker options: on a narrow screen the address/phone hint goes under the name, not on top of it */
+/* Picker options on a narrow screen */
 @media (max-width: 760px) {
-  .combo__option { flex-direction: column; align-items: stretch; gap: 2px; }
-  .combo__hint { white-space: normal; overflow-wrap: anywhere; }
+  /* One line per option: the name, then the town on the right; both shorten with … */
+  .combo__option { align-items: center; min-height: 44px; padding-block: var(--kr-mu050); }
+  .combo__label { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .combo__hint { flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
 }
 /* A stray pull-down on the invoice editor must not reload the page (Chrome's pull-to-refresh) */
 html:has(.page--editor) { overscroll-behavior-y: contain; }
@@ -1118,7 +1112,7 @@ html.has-sheet, html.has-sheet body { overflow: hidden; }
 .sheet-new { display: flex; align-items: center; gap: var(--kr-mu050); width: 100%; min-height: 52px; margin-top: var(--kr-mu050); padding: 0 var(--kr-mu050); border: 0; border-bottom: 1px solid var(--border); background: none; color: var(--brand); font: inherit; font-weight: var(--kr-weight-bold); text-align: left; }
 .sheet-msg { padding: var(--kr-mu150) 0; text-align: center; }
 .pick-list { list-style: none; margin: var(--kr-mu050) 0 0; padding: 0; transition: opacity 0.15s; }
-.pick-list.is-stale { opacity: 0.55; }
+.pick-list.is-stale { opacity: 0.55; transition-delay: 0.4s; }
 .pick-row { display: flex; flex-direction: column; gap: 2px; width: 100%; min-height: 56px; padding: var(--kr-mu075) var(--kr-mu050); border: 0; border-bottom: 1px solid var(--border); background: none; color: var(--text); font: inherit; text-align: left; }
 .pick-row:active { background: var(--surface-sunken); }
 .pick-row__main { font-size: var(--kr-font-05); font-weight: var(--kr-weight-semibold); line-height: 1.3; }
@@ -1420,3 +1414,96 @@ html.has-sheet, html.has-sheet body { overflow: hidden; }
   .chips--view { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.1fr) minmax(0, 1.25fr); width: 100%; overflow: visible; }
   .chips--view .chip { padding: 0 4px; font-size: var(--kr-font-03); overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* Price list on phones: one compact card per product — name and price, then pack · price per unit */
+.product-line { display: none; }
+@media (max-width: 760px) {
+  .table--products tbody tr:not(.group-row) { padding: var(--kr-mu050) var(--kr-mu100); }
+  .table--products .group-row { padding: 0 var(--kr-mu100); }
+  .table--products .group-row__toggle { min-height: 40px; font-size: var(--kr-font-04); }
+  .table--products td[data-label], .table--products td.cell-amount .cell-sub { display: none; }
+  .product-line { display: block; margin-top: 2px; font-size: var(--kr-font-04); font-weight: var(--kr-weight-regular); color: var(--text-secondary); }
+  /* Colours stay on one swipeable line instead of a block of pills */
+  .table--products .variant-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 4px; }
+  .table--products .variant-pills::-webkit-scrollbar { display: none; }
+  .table--products .variant-pills > * { flex: none; }
+}
+
+/* Tabs inside a card head: underline marks the open one */
+.card__head--tabs { align-items: flex-end; border-bottom: 1px solid var(--border); margin-bottom: var(--kr-mu100); flex-wrap: wrap; }
+.tabs { display: flex; gap: var(--kr-mu100); margin-bottom: -1px; min-width: 0; }
+.tab { min-height: 44px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; background: none; font: inherit; font-size: var(--kr-font-05); font-weight: var(--kr-weight-semibold); color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+.tab.is-active { color: var(--text); border-bottom-color: var(--brand); }
+.tab:focus-visible { box-shadow: var(--focus-ring); border-radius: var(--kr-radius-s); }
+.card__more { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--kr-mu025); }
+.card__note { margin: 0 0 var(--kr-mu050); }
+@media (max-width: 760px) {
+  .card__head--tabs { margin-bottom: var(--kr-mu050); }
+  .tabs { width: 100%; gap: 0; }
+  .tab { flex: 1; font-size: var(--kr-font-04); }
+}
+
+/* Invoice editor on phones: less air between blocks, client and date share a row,
+   payments drop the sum the save bar already shows, and the save bar is one row */
+@media (max-width: 760px) {
+  .m-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--kr-mu050); }
+  .m-head .client-card { min-height: 48px; }
+  .m-head .client-card__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-head__date { align-self: stretch; min-height: 48px; padding: 0 var(--kr-mu075); border: 1px solid var(--border-control); border-radius: var(--kr-radius-m); background: var(--surface); color: var(--text); font-variant-numeric: tabular-nums; }
+  .m-head__date[aria-expanded="true"] { border-color: var(--brand); }
+  .m-head .date-input { grid-column: 1 / -1; }
+  .page--editor .m-head + .panel { margin-top: var(--kr-mu100); }
+  .page--editor .panel__head { margin-bottom: 0; }
+  .page--editor .payments { margin-top: var(--kr-mu100); padding: var(--kr-mu075) var(--kr-mu100); }
+  .page--editor .payments .panel__head { margin-bottom: var(--kr-mu050); }
+  .page--editor .payments__summary { gap: var(--kr-mu050) var(--kr-mu150); }
+  .page--editor .payments__summary > div:first-child { display: none; }
+  .page--editor .payments__summary b { font-size: var(--kr-font-05); }
+  .page--editor .payments__add { width: auto; flex: 1; margin-left: auto; min-height: 40px; }
+  .page--editor .editor-actions__error { order: -4; }
+  .page--editor .editor-actions__status { order: -3; }
+  .page--editor .editor-total { order: -2; width: auto; grid-template-columns: auto; flex: none; margin-right: var(--kr-mu025); }
+  .page--editor .editor-total__label { font-size: var(--kr-font-02); line-height: 1.1; }
+  .page--editor .editor-total__value { text-align: left; font-size: var(--kr-font-06); white-space: nowrap; }
+  .page--editor .editor-actions .btn--primary { min-width: 0; }
+}
+
+/* Sales report on phones: a two-line card per product — name and total, then quantity × price · category.
+   The other columns hide, so the table fits the screen instead of scrolling sideways */
+.report-line { display: none; }
+@media screen and (max-width: 760px) {
+  .table--report, .table--report tbody, .table--report tfoot { display: block; width: 100%; }
+  .table--report thead { display: none; }
+  .table--report tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--kr-mu075); align-items: start; padding: var(--kr-mu050) var(--kr-mu100); border-bottom: 1px solid var(--border); }
+  .table--report tr.report-colour.is-collapsed { display: none; }
+  .table--report td { display: block; padding: 0; border: 0; white-space: normal; background: transparent; }
+  .table--report tbody td:not(:nth-child(2)):not(:nth-child(6)),
+  .table--report tfoot td:not(:nth-child(2)):not(:nth-child(4)) { display: none; }
+  .table--report td.num { white-space: nowrap; font-weight: var(--kr-weight-bold); }
+  .table--report tr.report-colour { background: var(--surface-sunken); padding-left: var(--kr-mu200); }
+  .table--report tr.report-colour td.num { font-weight: var(--kr-weight-regular); }
+  .table--report tfoot tr { border-bottom: 0; background: var(--surface-sunken); font-weight: var(--kr-weight-bold); }
+  .table--report .group-row__toggle { display: inline; text-align: left; min-height: 0; }
+  .table--report .table__msg { grid-column: 1 / -1; }
+  .report-colour__name { padding-left: 0 !important; }
+  .table--report tfoot td { border: 0; }
+  .table--report .report-group__count { white-space: nowrap; }
+  .report-line { display: block; margin-top: 2px; font-size: var(--kr-font-03); font-weight: var(--kr-weight-regular); color: var(--text-secondary); }
+}
+
+/* Back arrow before every page title (except home) */
+.page-title-row { display: flex; align-items: center; gap: var(--kr-mu025); min-width: 0; }
+.page-title-row .page-title { min-width: 0; }
+.back-btn { flex: none; width: 40px; height: 40px; margin-left: -10px; color: var(--text); }
+@media (max-width: 760px) {
+  .back-btn { width: 44px; height: 44px; margin-left: -12px; }
+  .breadcrumbs { display: none; } /* the back arrow does their job */
+}
+@media print { .back-btn { display: none; } }
+
+/* Calm screen, as in Gmail: the page width does not jump when a scrollbar appears,
+   and the invoice totals line keeps two lines' room on phones, where it wraps */
+html { scrollbar-gutter: stable; }
+@media (max-width: 760px) { .list-summary, .kpis__note { min-height: 3em; } }
+/* The pager waits for the rows: under a short placeholder it would jump down when they arrive */
+.table-wrap:has(.skeleton-row) + .table-foot { display: none; }

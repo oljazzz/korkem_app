@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { AccountModal } from './AccountModal'
 import { Icon, type IconName } from './Icon'
@@ -179,12 +179,43 @@ function TabBar({ items, theme, onToggleTheme, onAccount, onLogout }: {
   )
 }
 
+/** The page one level up: /clients/98 → /clients, /products/grouping → /products, /reports → / */
+function parentPath(path: string) {
+  const parts = path.split('/').filter(Boolean)
+  return parts.length > 1 ? `/${parts.slice(0, -1).join('/')}` : '/'
+}
+
+/**
+ * Back arrow before a page title. Goes back in the app's own history when there is one
+ * (so filters and scroll of the previous page are kept), otherwise to the page one level up.
+ * Hidden on the home page, which has nowhere to go back to.
+ */
+export function BackButton({ to }: { to?: string }) {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const { t } = useTranslation()
+  if (pathname === '/') return null
+  const back = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+    if (!to && idx > 0) navigate(-1)
+    else navigate(to ?? parentPath(pathname))
+  }
+  return (
+    <button type="button" className="icon-btn back-btn" onClick={back} aria-label={t('common.back')} title={t('common.back')}>
+      <Icon name="back" />
+    </button>
+  )
+}
+
 export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
   return (
     <header className="page-head">
       <div>
         {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-        <h1 className="page-title">{title}</h1>
+        <div className="page-title-row">
+          <BackButton />
+          <h1 className="page-title">{title}</h1>
+        </div>
       </div>
       {children && <div className="page-head__actions">{children}</div>}
     </header>

@@ -111,8 +111,10 @@ export function ReportsPage() {
   return (
     <section className="page report">
       <PageHeader eyebrow={t('reports.eyebrow')} title={t('reports.title')}>
-        <ExcelButton onExport={exportExcel} disabled={!report || rows.length === 0} />
-        <button className="btn btn--outline" onClick={() => window.print()} disabled={!report}>
+        {/* Off only once the report is known to be empty: on phones a disabled button is hidden,
+            so switching it off while loading made the whole page jump when the report arrived */}
+        <ExcelButton onExport={exportExcel} disabled={report !== null && rows.length === 0} />
+        <button className="btn btn--outline" onClick={() => window.print()} disabled={report !== null && rows.length === 0}>
           <Icon name="print" />
           {t('reports.print')}
         </button>
@@ -215,8 +217,12 @@ export function ReportsPage() {
                         <span className="report-group__count">{t('reports.colours', { count: it.rows.length })}</span>
                       </button>
                     ) : it.name}
+                    <span className="report-line">
+                      {[t('reports.line', { quantity: fmtMoney(it.quantity), price: fmtMoney(Math.round(it.avgPrice * 100) / 100) }), it.categoryName]
+                        .filter(Boolean).join(' · ')}
+                    </span>
                   </td>
-                  <td className="muted-cell">{it.categoryName}</td>
+                  <td className="muted-cell report__category">{it.categoryName}</td>
                   <td className="num">{fmtMoney(Math.round(it.avgPrice * 100) / 100)}</td>
                   <td className="num">{fmtMoney(it.quantity)}</td>
                   <td className="num strong">{fmtMoney(it.total)}</td>
@@ -225,7 +231,10 @@ export function ReportsPage() {
                 {it.colours && it.rows.map((r) => (
                   <tr key={r.productName} className={`report-colour ${expanded.has(it.name) ? '' : 'is-collapsed'}`}>
                     <td />
-                    <td className="report-colour__name">{r.productName.startsWith(`${it.name} — `) ? r.productName.slice(it.name.length + 3) : r.productName}</td>
+                    <td className="report-colour__name">
+                      {r.productName.startsWith(`${it.name} — `) ? r.productName.slice(it.name.length + 3) : r.productName}
+                      <span className="report-line">{t('reports.line', { quantity: fmtMoney(r.quantity), price: fmtMoney(r.avgPrice) })}</span>
+                    </td>
                     <td />
                     <td className="num">{fmtMoney(r.avgPrice)}</td>
                     <td className="num">{fmtMoney(r.quantity)}</td>

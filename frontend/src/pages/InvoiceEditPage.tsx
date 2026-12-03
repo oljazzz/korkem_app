@@ -9,6 +9,7 @@ import { Field } from '../components/Field'
 import { Icon } from '../components/Icon'
 import { Alert } from '../components/Alert'
 import { ConfirmModal, Modal } from '../components/Modal'
+import { BackButton } from '../components/Layout'
 import { PaymentsPanel, type PaymentState } from '../components/PaymentsPanel'
 import { useToast } from '../components/Toast'
 import { ColourChips } from '../components/ColourChips'
@@ -319,7 +320,10 @@ export function InvoiceEditPage() {
           <div className="breadcrumbs">
             <Link to="/invoices">{t('invoiceEdit.breadcrumb')}</Link> › {isNew ? t('invoiceEdit.newCrumb') : t('invoiceEdit.number', { number: number ?? '' })}
           </div>
-          <h1 className="page-title">{isNew ? t('invoiceEdit.newTitle') : t('invoiceEdit.title', { number: number ?? '' })}</h1>
+          <div className="page-title-row">
+            <BackButton to="/invoices" />
+            <h1 className="page-title">{isNew ? t('invoiceEdit.newTitle') : t('invoiceEdit.title', { number: number ?? '' })}</h1>
+          </div>
         </>
       )}
 
@@ -330,8 +334,9 @@ export function InvoiceEditPage() {
             <span className="client-card__name">{client?.label ?? t('invoiceEdit.pickClient')}</span>
             <Icon name="chevronRight" />
           </button>
-          <button type="button" className="m-head__date" aria-expanded={dateOpen} onClick={() => setDateOpen((o) => !o)}>
-            <Icon name="calendar" size={16} />{t('cart.dateLabel', { date: fmtDate(date) })}
+          <button type="button" className="m-head__date" aria-expanded={dateOpen} onClick={() => setDateOpen((o) => !o)}
+            aria-label={t('cart.dateLabel', { date: fmtDate(date) })}>
+            <Icon name="calendar" size={16} />{fmtDate(date)}
           </button>
           {dateOpen && (
             <DateInput value={date} max={today} clearable={false} ariaLabel={t('invoiceEdit.dateLabel')}

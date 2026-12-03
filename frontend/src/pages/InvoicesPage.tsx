@@ -167,13 +167,16 @@ export function InvoicesPage() {
           </button>
         </div>
       )}
-      {summary && (
-        <div className="list-summary" aria-live="polite">
-          <span><b>{fmt(summary.count)}</b> {t('invoices.count')}</span>
-          <span>{t('invoices.sum')} <b>{fmtMoney(summary.total)} ₸</b></span>
-          {summary.due > 0 && <span className="list-summary__due">{t('invoices.unpaid')} <b>{fmtMoney(summary.due)} ₸</b></span>}
-        </div>
-      )}
+      {/* Always rendered, so the list below does not jump when the totals arrive */}
+      <div className="list-summary" aria-live="polite">
+        {summary ? (
+          <>
+            <span><b>{fmt(summary.count)}</b> {t('invoices.count')}</span>
+            <span>{t('invoices.sum')} <b>{fmtMoney(summary.total)} ₸</b></span>
+            {summary.due > 0 && <span className="list-summary__due">{t('invoices.unpaid')} <b>{fmtMoney(summary.due)} ₸</b></span>}
+          </>
+        ) : <span>{'\u00a0'}</span>}
+      </div>
       {error && <Alert onClose={() => setError(null)}>{error}</Alert>}
 
       <div className={`table-wrap ${list.loading ? 'is-loading' : ''}`} aria-busy={list.loading}>

@@ -4,6 +4,7 @@ import { api } from '../api'
 import type { ClientSummary, InvoiceListItem } from '../api/types'
 import { useIsAdmin } from '../auth/AuthContext'
 import { Alert } from '../components/Alert'
+import { BackButton } from '../components/Layout'
 import { MoreActions } from '../components/MoreActions'
 import { Icon } from '../components/Icon'
 import { MergeClientsModal } from '../components/MergeClientsModal'
@@ -28,6 +29,7 @@ export function ClientPage() {
   const [error, setError] = useState<string | null>(null)
   const isAdmin = useIsAdmin()
   const [editing, setEditing] = useState(false)
+  const [tab, setTab] = useState<'invoices' | 'products'>('invoices')
   const [merging, setMerging] = useState(false)
   const [version, setVersion] = useState(0)
   const { company } = useSettings()
@@ -65,7 +67,10 @@ export function ClientPage() {
       </div>
       <header className="client__head">
         <div className="client__who">
-          <h1 className="page-title">{c?.name ?? t('common.loading')}</h1>
+          <div className="page-title-row">
+            <BackButton />
+            <h1 className="page-title">{c?.name ?? t('common.loading')}</h1>
+          </div>
           {c && (
             <ul className="client__meta">
               {phones.map((p) => (
@@ -132,51 +137,60 @@ export function ClientPage() {
         </div>
       </div>
 
-      <div className="grid-2 client__grid">
-        <div className="card">
-          <div className="card__head">
-            <h2 className="card__title">{t('client.recentInvoices')}</h2>
-            {data && data.invoiceCount > data.recentInvoices.length && (
-              <Link className="text-link" to={`/invoices?client=${id}`}>{t('client.all', { count: fmt(data.invoiceCount) })}</Link>
-            )}
+      <div className="card client__history">
+        <div className="card__head card__head--tabs">
+          <div className="tabs" role="tablist" aria-label={t('client.history')}>
+            <button type="button" role="tab" id="client-tab-invoices" aria-controls="client-panel"
+              aria-selected={tab === 'invoices'} className={`tab ${tab === 'invoices' ? 'is-active' : ''}`}
+              onClick={() => setTab('invoices')}>
+              {t('client.tabInvoices')}
+            </button>
+            <button type="button" role="tab" id="client-tab-products" aria-controls="client-panel"
+              aria-selected={tab === 'products'} className={`tab ${tab === 'products' ? 'is-active' : ''}`}
+              onClick={() => setTab('products')}>
+              {t('client.tabProducts')}
+            </button>
           </div>
-          {!data ? <SkeletonList rows={5} /> : data.recentInvoices.length === 0 ? (
-            <p className="muted">{t('client.noInvoices')}</p>
-          ) : (
-            <table className="table table--compact">
-              <tbody>
-                {data.recentInvoices.map((i) => (
-                  <tr key={i.id} {...rowProps(() => navigate(`/invoices/${i.id}`))}>
-                    <td>
-                      <span className="strong nowrap">№ {i.number}</span>
-                      <span className="cell-sub">{fmtDate(i.createdAt)}</span>
-                    </td>
-                    <td><PaymentBadge status={i.status} /></td>
-                    <td className="num strong">{fmtMoney(i.total)} ₸</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
         </div>
-        <div className="card">
-          <div className="card__head">
-            <h2 className="card__title">{t('client.topProducts')}</h2>
-            <span className="card__sub">{t('client.topProductsSub')}</span>
-          </div>
-          {!data ? <SkeletonList rows={5} /> : data.topProducts.length === 0 ? (
-            <p className="muted">{t('common.noData')}</p>
-          ) : (
-            <ol className="top-products">
-              {data.topProducts.map((p) => (
-                <li key={p.name}>
-                  <span className="top-products__name">{p.name}</span>
-                  <span className="top-products__meta">{t('client.topProductMeta', { quantity: fmt(p.quantity), times: p.invoices })}</span>
-                  <span className="top-products__sum">{fmtMoney(p.total)} ₸</span>
-                </li>
-              ))}
-            </ol>
-          )}
+        <div id="client-panel" role="tabpanel" aria-labelledby={`client-tab-${tab}`}>
+          {tab === 'invoices' ? (<>
+            {!data ? <SkeletonList rows={5} /> : data.recentInvoices.length === 0 ? (
+              <p className="muted">{t('client.noInvoices')}</p>
+            ) : (
+              <table className="table table--compact">
+                <tbody>
+                  {data.recentInvoices.map((i) => (
+                    <tr key={i.id} {...rowProps(() => navigate(`/invoices/${i.id}`))}>
+                      <td>
+                        <span className="strong nowrap">№ {i.number}</span>
+                        <span className="cell-sub">{fmtDate(i.createdAt)}</span>
+                      </td>
+                      <td><PaymentBadge status={i.status} /></td>
+                      <td className="num strong">{fmtMoney(i.total)} ₸</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            {data && data.invoiceCount > data.recentInvoices.length && (
+              <Link className="text-link card__more" to={`/invoices?client=${id}`}>{t('client.all', { count: fmt(data.invoiceCount) })}</Link>
+            )}
+          </>) : (<>
+            <p className="card__sub card__note">{t('client.topProductsSub')}</p>
+            {!data ? <SkeletonList rows={5} /> : data.topProducts.length === 0 ? (
+              <p className="muted">{t('common.noData')}</p>
+            ) : (
+              <ol className="top-products">
+                {data.topProducts.map((p) => (
+                  <li key={p.name}>
+                    <span className="top-products__name">{p.name}</span>
+                    <span className="top-products__meta">{t('client.topProductMeta', { quantity: fmt(p.quantity), times: p.invoices })}</span>
+                    <span className="top-products__sum">{fmtMoney(p.total)} ₸</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </>)}
         </div>
       </div>
 
