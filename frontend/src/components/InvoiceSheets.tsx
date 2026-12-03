@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api'
 import type { Client, Unit, UnitCode } from '../api/types'
-import { calcLine, fmt2, fmtMoney, fmtPack, parseNum } from '../lib/format'
+import { calcLine, fmt, fmt2, fmtMoney, fmtPack, parseNum } from '../lib/format'
 import { Icon } from './Icon'
 import { ColourChips } from './ColourChips'
 import { boughtHint, loadProducts, type PickOption } from '../lib/productPick'
@@ -103,8 +103,10 @@ export interface LineDraft {
  * Phone: add a product (search, then quantity) or change an existing line.
  * Price, unit and discount are tucked under «Қосымша»: they rarely change from the price list.
  */
-export function ProductSheet({ units, clientId, initial, onSubmit, onDelete, onClose }: {
+export function ProductSheet({ units, clientId, initial, startPick, onSubmit, onDelete, onClose }: {
   units: Unit[]
+  /** A product already chosen (in the cart): opens on its details, and back closes the sheet. */
+  startPick?: PickOption
   /** The invoice's client: their usual products are listed first. */
   clientId: number | null
   /** The line being changed; without it the sheet adds a new one. */
@@ -114,9 +116,9 @@ export function ProductSheet({ units, clientId, initial, onSubmit, onDelete, onC
   onDelete?: () => void
   onClose: () => void
 }) {
-  const [pick, setPick] = useState<PickOption | null>(initial?.pick ?? null)
+  const [pick, setPick] = useState<PickOption | null>(initial?.pick ?? startPick ?? null)
   const [quantity, setQuantity] = useState(initial ? String(initial.quantity) : '1')
-  const [price, setPrice] = useState(initial ? String(initial.price) : '')
+  const [price, setPrice] = useState(initial ? String(initial.price) : startPick ? String(startPick.opt.price) : '')
   const [discount, setDiscount] = useState(initial?.discount ? String(initial.discount) : '')
   const [unit, setUnit] = useState<UnitCode>(initial?.unit ?? 'SHT')
   const [error, setError] = useState<string | null>(null)
@@ -156,13 +158,13 @@ export function ProductSheet({ units, clientId, initial, onSubmit, onDelete, onC
     <Sheet
       title={initial ? t('sheet.lineTitle') : t('sheet.addProduct')}
       onClose={onClose}
-      onBack={initial ? undefined : () => setPick(null)}
+      onBack={initial ? undefined : startPick ? onClose : () => setPick(null)}
       footer={
         <>
           <button type="button" className="btn btn--primary btn--lg" onClick={() => submit(false)}>
             {initial ? t('common.save') : <><Icon name="plus" />{t('sheet.add')}{calc ? ` · ${fmt2(calc.total)} ₸` : ''}</>}
           </button>
-          {!initial && (
+          {!initial && !startPick && (
             <button type="button" className="btn btn--outline btn--lg" onClick={() => submit(true)} aria-label={t('sheet.addAgainLabel')}>
               {t('sheet.again')}
             </button>
@@ -178,7 +180,7 @@ export function ProductSheet({ units, clientId, initial, onSubmit, onDelete, onC
               {[`${fmtMoney(pick.opt.price)} ₸`, fmtPack(pick.opt.packAmount, pick.opt.packUnit), pick.opt.categoryName].filter(Boolean).join(' · ')}
             </div>
           </div>
-          <button type="button" className="btn btn--ghost btn--s" onClick={() => setPick(null)}>{t('sheet.change')}</button>
+          {!startPick && <button type="button" className="btn btn--ghost btn--s" onClick={() => setPick(null)}>{t('sheet.change')}</button>}
         </div>
         <div className="pick-detail__qty">
           <span className="stack__label">{t('sheet.quantityIn', { unit: units.find((u) => u.value === unit)?.label ?? unit })}</span>
@@ -245,6 +247,103 @@ function ProductSearch({ clientId, onChoose, onClose, onBack }: {
             </button>
           </li>
         ))}
+      </PickList>
+    </Sheet>
+  )
+}
+
+/** What the cart needs to know about a line already on the invoice. */
+export interface CartLine {
+  key: number
+  productId: number | null
+  variantId?: number | null
+  quantity: number
+}
+
+const pickKey = (productId: number | null, variantId?: number | null) => `${productId ?? 0}:${variantId ?? ''}`
+
+/**
+ * Phone: the main way to fill an invoice. The client's usual products are listed first; «+» puts one on the
+ * invoice and turns into a quantity stepper, tapping the name opens price, unit and discount.
+ * The bar at the bottom keeps the running total in sight.
+ */
+export function CartSheet({ clientId, clientLabel, lines, total, repeat, onAdd, onQuantity, onRemove, onOpenLine, onOpenPick, onDone }: {
+  clientId: number | null
+  clientLabel: string
+  lines: CartLine[]
+  total: number
+  /** The client's last invoice, offered while the cart is empty. */
+  repeat?: { label: string; onRepeat: () => void }
+  onAdd: (pick: PickOption) => void
+  onQuantity: (key: number, quantity: number) => void
+  onRemove: (key: number) => void
+  onOpenLine: (key: number) => void
+  onOpenPick: (pick: PickOption) => void
+  onDone: () => void
+}) {
+  const [query, setQuery] = useState('')
+  const { t } = useTranslation()
+  const { items, stale } = useSearch(query, (q) => loadProducts(q, null, clientId))
+  const byPick = new Map(lines.map((l) => [pickKey(l.productId, l.variantId), l]))
+  const usual = !query && items?.some((o) => o.opt.timesBought)
+
+  return (
+    <Sheet
+      title={clientLabel}
+      onClose={onDone}
+      onBack={onDone}
+      footer={
+        <>
+          <div className="cart-sum" aria-live="polite">
+            <span className="cart-sum__count">{t('cart.count', { count: lines.length })}</span>
+            <span className="cart-sum__total">{fmtMoney(total)} ₸</span>
+          </div>
+          <button type="button" className="btn btn--primary btn--lg" onClick={onDone}>
+            {t('cart.review')}<Icon name="chevronRight" />
+          </button>
+        </>
+      }
+    >
+      <SheetSearch value={query} onChange={setQuery} placeholder={t('sheet.productSearch')} />
+      {repeat && lines.length === 0 && !query && (
+        <button type="button" className="sheet-new" onClick={repeat.onRepeat}>
+          <Icon name="repeat" />{repeat.label}
+        </button>
+      )}
+      {usual && <h3 className="pick-heading">{t('cart.usual')}</h3>}
+      <PickList loading={!items} stale={stale} empty={items?.length === 0 ? t('sheet.productNotFound') : null}>
+        {items?.map((o) => {
+          const line = byPick.get(pickKey(o.opt.productId, o.opt.variantId))
+          return (
+            <li key={o.id} className={`cart-row ${line ? 'is-in' : ''}`}>
+              <button type="button" className="cart-row__main" onClick={() => (line ? onOpenLine(line.key) : onOpenPick(o))}>
+                <span className="pick-row__main">{o.label}</span>
+                <span className="pick-row__sub">
+                  <b>{fmtMoney(o.opt.price)} ₸</b>
+                  {boughtHint(o.opt) && <span className="pick-row__bought"> · {boughtHint(o.opt)}</span>}
+                  {[fmtPack(o.opt.packAmount, o.opt.packUnit), o.opt.categoryName].filter(Boolean).map((x) => ` · ${x}`)}
+                </span>
+              </button>
+              {line ? (
+                <div className="cart-row__qty">
+                  <button type="button" className="cart-row__btn" aria-label={line.quantity <= 1 ? t('cart.remove', { name: o.label }) : t('stepper.decrease', { label: o.label })}
+                    onClick={() => (line.quantity <= 1 ? onRemove(line.key) : onQuantity(line.key, Math.ceil(line.quantity) - 1))}>
+                    {line.quantity <= 1 ? <Icon name="trash" size={18} /> : '−'}
+                  </button>
+                  <button type="button" className="cart-row__n" onClick={() => onOpenLine(line.key)} aria-label={t('cart.quantityOf', { name: o.label })}>
+                    {fmt(line.quantity)}
+                  </button>
+                  <button type="button" className="cart-row__btn" aria-label={t('stepper.increase', { label: o.label })}
+                    onClick={() => onQuantity(line.key, Math.floor(line.quantity) + 1)}>+</button>
+                </div>
+              ) : (
+                <button type="button" className="cart-row__add" aria-label={t('cart.add', { name: o.label })} onClick={() => onAdd(o)}>
+                  <Icon name="plus" />
+                </button>
+              )}
+            </li>
+          )
+        })}
       </PickList>
     </Sheet>
   )

@@ -13,9 +13,8 @@ import { PaymentsPanel, type PaymentState } from '../components/PaymentsPanel'
 import { useToast } from '../components/Toast'
 import { ColourChips } from '../components/ColourChips'
 import { loadProducts, type PickOption } from '../lib/productPick'
-import { ClientSheet, ProductSheet, type LineDraft } from '../components/InvoiceSheets'
-import { Stepper } from '../components/Sheet'
-import { SortableCard, SortableList, SortableRow } from '../components/Sortable'
+import { CartSheet, ClientSheet, ProductSheet, type LineDraft } from '../components/InvoiceSheets'
+import { SortableList, SortableRow } from '../components/Sortable'
 import { useNarrow } from '../lib/useNarrow'
 import { calcLine, fmt, fmt2, fmtDate, fmtMoney, isoDay, numericInput, parseNum } from '../lib/format'
 import { useUnsavedGuard } from '../lib/useUnsavedGuard'
@@ -92,9 +91,14 @@ export function InvoiceEditPage() {
   const [confirmRepeat, setConfirmRepeat] = useState(false)
   const autoRepeat = useRef(isNew && searchParams.get('repeat') === '1')
   const phone = useNarrow()
-  const [clientSheet, setClientSheet] = useState(false)
+  // Phone, new invoice: the client comes first, so its picker opens straight away
+  const [clientSheet, setClientSheet] = useState(() => isNew && phone && !searchParams.get('client'))
   // Phone: the product sheet, adding a new line ('new') or changing one
   const [productSheet, setProductSheet] = useState<'new' | Line | null>(null)
+  // Phone: the cart (product list with + and quantities) and a product opened from it for details
+  const [cart, setCart] = useState(false)
+  const [cartPick, setCartPick] = useState<PickOption | null>(null)
+  const [dateOpen, setDateOpen] = useState(false)
 
   useEffect(() => {
     api.invoices.units().then(setUnits).catch(() => undefined)
@@ -120,8 +124,12 @@ export function InvoiceEditPage() {
   useEffect(() => {
     const clientId = Number(searchParams.get('client'))
     if (!isNew || !clientId) return
-    api.clients.get(clientId).then((c) => setClient({ id: c.id, label: c.label })).catch(() => undefined)
-  }, [isNew, searchParams])
+    api.clients.get(clientId).then((c) => {
+      setClient({ id: c.id, label: c.label })
+      // Phone: straight to the products, unless the last invoice is being repeated
+      if (phone && searchParams.get('repeat') !== '1') setCart(true)
+    }).catch(() => undefined)
+  }, [isNew, searchParams, phone])
 
   // The selected client's latest invoice, offered for repeating on a new invoice
   const lastInvoice = isNew && client && last?.clientId === client.id ? last.invoice : null
@@ -261,6 +269,18 @@ export function InvoiceEditPage() {
     setDirty(true)
   }
 
+  const setQuantityOf = (key: number, quantity: number) => {
+    const line = lines.find((l) => l.key === key)
+    if (line && quantity > 0) setQuantity(line, quantity)
+  }
+
+  /** Cart «+»: one piece at the price-list price; details stay a tap away. */
+  const addPick = (pick: PickOption, d?: LineDraft) => {
+    setLines((ls) => [...ls, draftToLine(d ?? { pick, price: pick.opt.price, quantity: 1, discount: null, unit: 'SHT' },
+      { key: keySeq++, id: null, sortOrder: nextSort })])
+    setDirty(true)
+  }
+
   const upsertLine = (line: Line) => {
     setLines((ls) => (ls.some((l) => l.key === line.key) ? ls.map((l) => (l.key === line.key ? line : l)) : [...ls, line]))
     setEditingLine(null)
@@ -289,6 +309,27 @@ export function InvoiceEditPage() {
       </div>
       <h1 className="page-title">{isNew ? t('invoiceEdit.newTitle') : t('invoiceEdit.title', { number: number ?? '' })}</h1>
 
+      {phone ? (
+        <div className="m-head">
+          <button type="button" className={`client-card ${client ? '' : 'is-empty'}`} onClick={() => setClientSheet(true)}>
+            <Icon name="client" />
+            <span className="client-card__name">{client?.label ?? t('invoiceEdit.pickClient')}</span>
+            <Icon name="chevronRight" />
+          </button>
+          <button type="button" className="m-head__date" aria-expanded={dateOpen} onClick={() => setDateOpen((o) => !o)}>
+            <Icon name="calendar" size={16} />{t('cart.dateLabel', { date: fmtDate(date) })}
+          </button>
+          {dateOpen && (
+            <DateInput value={date} max={today} clearable={false} ariaLabel={t('invoiceEdit.dateLabel')}
+              onChange={(v) => {
+                if (!v) return
+                setDate(v)
+                setDirty(true)
+                setDateOpen(false)
+              }} />
+          )}
+        </div>
+      ) : (
       <div className="form-grid">
         <Field label={t('invoiceEdit.date')}>
           <DateInput
@@ -304,13 +345,6 @@ export function InvoiceEditPage() {
           />
         </Field>
         <Field label={t('invoiceEdit.client')} required>
-          {phone ? (
-            <button type="button" className={`client-card ${client ? '' : 'is-empty'}`} onClick={() => setClientSheet(true)}>
-              <Icon name="client" />
-              <span className="client-card__name">{client?.label ?? t('invoiceEdit.pickClient')}</span>
-              <Icon name="chevronRight" />
-            </button>
-          ) : (
           <div className="inline">
             <AsyncSelect
               value={client}
@@ -329,7 +363,6 @@ export function InvoiceEditPage() {
               <Icon name="plus" />
             </button>
           </div>
-          )}
         </Field>
         {lastInvoice && (
           <div className="repeat-bar">
@@ -344,6 +377,7 @@ export function InvoiceEditPage() {
           </div>
         )}
       </div>
+      )}
 
       <div className="panel">
         <div className="panel__head">
@@ -358,35 +392,28 @@ export function InvoiceEditPage() {
         </div>
 
         {phone ? (
-          <SortableList items={lines} onMove={reorder}>
           <ul className="m-lines">
-            {lines.length === 0 && <li className="m-lines__empty">{t('invoiceEdit.noLines')}</li>}
             {lines.map((l) => (
-              <SortableCard key={l.key} id={l.key} className={`m-line ${l.price === 0 ? 'is-unpriced' : ''}`}>
-                {(handle) => (<>
-                {handle}
-                <div className="m-line__body">
-                <button type="button" className="m-line__main" onClick={() => setProductSheet(l)}>
-                  <span className="m-line__name">{l.productName}</span>
-                  <span className="m-line__calc">
-                    {l.price === 0 ? <span className="price-missing"><Icon name="warning" size={14} />{t('invoiceEdit.noPrice')}</span> : `${fmtMoney(l.price)} ₸`}
-                    {` / ${unitLabel(l.unit)}`}{l.discount ? ` · −${fmt(l.discount)}%` : ''}
+              <li key={l.key} className={`m-row ${l.price === 0 ? 'is-unpriced' : ''}`}>
+                <button type="button" className="m-row__btn" onClick={() => setProductSheet(l)}
+                  aria-label={t('invoiceEdit.editLine', { name: l.productName })}>
+                  <span className="m-row__name">{l.productName}</span>
+                  <span className="m-row__calc">
+                    {fmt(l.quantity)} {unitLabel(l.unit)} × {l.price === 0
+                      ? <span className="price-missing"><Icon name="warning" size={14} />{t('invoiceEdit.noPrice')}</span>
+                      : `${fmtMoney(l.price)} ₸`}
+                    {l.discount ? ` · −${fmt(l.discount)}%` : ''}
                   </span>
+                  <span className="m-row__total">{fmtMoney(l.total)} ₸</span>
                 </button>
-                <div className="m-line__foot">
-                  <Stepper compact value={String(l.quantity)} label={t('invoiceEdit.lineQuantity', { name: l.productName })}
-                    onChange={(v) => {
-                      const q = parseNum(v)
-                      if (q !== null && q > 0) setQuantity(l, q)
-                    }} />
-                  <span className="m-line__total">{fmtMoney(l.total)} ₸</span>
-                </div>
-                </div>
-                </>)}
-              </SortableCard>
+              </li>
             ))}
+            <li>
+              <button type="button" className="m-row__add" onClick={() => setCart(true)}>
+                <Icon name="plus" />{t('cart.addMore')}
+              </button>
+            </li>
           </ul>
-          </SortableList>
         ) : (
         <SortableList items={lines} onMove={reorder}>
         <div className="table-wrap">
@@ -454,11 +481,7 @@ export function InvoiceEditPage() {
         </SortableList>
         )}
 
-        {phone ? (
-          <button type="button" className="btn btn--outline btn--lg m-add" onClick={() => setProductSheet('new')}>
-            <Icon name="plus" />{t('invoiceEdit.addProduct')}
-          </button>
-        ) : (
+        {!phone && (
         <QuickAdd
           units={units}
           clientId={client?.id ?? null}
@@ -486,11 +509,6 @@ export function InvoiceEditPage() {
           <div className="editor-actions__error">
             <Alert onClose={() => setError(null)}>{error}</Alert>
           </div>
-        )}
-        {phone && (
-          <button className="btn btn--outline editor-actions__add" onClick={() => setProductSheet('new')} aria-label={t('invoiceEdit.addProduct')}>
-            <Icon name="plus" />{t('invoiceEdit.addShort')}
-          </button>
         )}
         <button className="btn btn--primary" onClick={ok} disabled={!canSave} title="Ctrl+S">{t('common.save')}</button>
         <button className="btn btn--ghost" onClick={() => navigate('/invoices')}>{t('common.close')}</button>
@@ -520,6 +538,45 @@ export function InvoiceEditPage() {
             setClient({ id: c.id, label: c.label })
             setDirty(true)
             setClientSheet(false)
+            // Phone: a fresh invoice goes on to its products
+            if (lines.length === 0) setCart(true)
+          }}
+        />
+      )}
+      {cart && (
+        <CartSheet
+          clientId={client?.id ?? null}
+          clientLabel={client?.label ?? t('invoiceEdit.pickClient')}
+          lines={lines}
+          total={totals.total}
+          repeat={lastInvoice ? {
+            label: t('cart.repeat', { number: lastInvoice.number, count: lastInvoice.lines.length }),
+            onRepeat: () => {
+              setCart(false)
+              repeatLast()
+            },
+          } : undefined}
+          onAdd={(pick) => addPick(pick)}
+          onQuantity={setQuantityOf}
+          onRemove={(key) => {
+            setLines((ls) => ls.filter((l) => l.key !== key))
+            setDirty(true)
+          }}
+          onOpenLine={(key) => setProductSheet(lines.find((l) => l.key === key) ?? null)}
+          onOpenPick={setCartPick}
+          onDone={() => setCart(false)}
+        />
+      )}
+      {cartPick && (
+        <ProductSheet
+          key={cartPick.id}
+          units={units}
+          clientId={client?.id ?? null}
+          startPick={cartPick}
+          onClose={() => setCartPick(null)}
+          onSubmit={(d) => {
+            addPick(d.pick, d)
+            setCartPick(null)
           }}
         />
       )}

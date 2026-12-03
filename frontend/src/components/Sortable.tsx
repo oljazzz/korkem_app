@@ -92,17 +92,3 @@ export function SortableRow({ id, className, onDoubleClick, children }: {
     </tr>
   )
 }
-
-/** List item (a card on phones) that can be dragged by its handle. */
-export function SortableCard({ id, className, children }: {
-  id: number
-  className?: string
-  children: (handle: ReactNode) => ReactNode
-}) {
-  const { setNode, style, dragging, handle } = useSortableItem(id)
-  return (
-    <li ref={setNode} style={style} className={`${className ?? ''} ${dragging ? 'is-dragging' : ''}`}>
-      {children(handle)}
-    </li>
-  )
-}
