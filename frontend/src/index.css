@@ -1104,6 +1104,7 @@ html.has-sheet, html.has-sheet body { overflow: hidden; }
 .sheet__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--kr-mu075) var(--kr-mu100) var(--kr-mu150); }
 .sheet__foot { display: flex; gap: var(--kr-mu050); padding: var(--kr-mu075) var(--kr-mu100) max(var(--kr-mu075), env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); background: var(--surface); }
 .sheet__foot .btn--primary { flex: 1; }
+.sheet--typing .sheet__foot { display: none; } /* keyboard up over the search: the button comes back when it closes */
 .sheet-search { position: sticky; top: calc(-1 * var(--kr-mu075)); z-index: 1; min-height: var(--kr-control-l); box-shadow: 0 0 0 var(--kr-mu075) var(--surface); }
 .sheet-search input { font: inherit; font-size: var(--kr-font-06); min-height: calc(var(--kr-control-l) - 2px); -webkit-appearance: none; appearance: none; }
 .sheet-search input::-webkit-search-cancel-button { display: none; }

@@ -7,7 +7,10 @@ import { useTranslation } from 'react-i18next'
 /** The part of the page the user can see: on phones it shrinks when the on-screen keyboard opens. */
 function visibleBox() {
   const v = window.visualViewport
-  return { top: v ? v.offsetTop : 0, height: v ? v.height : window.innerHeight }
+  const height = v ? v.height : window.innerHeight
+  // The layout viewport keeps its height when the keyboard opens; the visible part shrinks
+  const keyboard = height < document.documentElement.clientHeight - 150
+  return { top: v ? v.offsetTop : 0, height, keyboard }
 }
 
 function useVisibleBox() {
@@ -44,6 +47,8 @@ export function Sheet({ title, subtitle, action, onClose, onBack, footer, childr
 }) {
   const box = useVisibleBox()
   const { t } = useTranslation()
+  // Typing in the search with the keyboard up: the footer would leave no room for the box and results
+  const [searching, setSearching] = useState(false)
   const onCloseRef = useRef(onClose)
   useEffect(() => {
     onCloseRef.current = onClose
@@ -60,7 +65,10 @@ export function Sheet({ title, subtitle, action, onClose, onBack, footer, childr
   }, [])
 
   return createPortal(
-    <div className="sheet" role="dialog" aria-modal="true" aria-label={title} style={{ top: box.top, height: box.height }}>
+    <div className={`sheet ${searching && box.keyboard ? 'sheet--typing' : ''}`} role="dialog" aria-modal="true" aria-label={title}
+      style={{ top: box.top, height: box.height }}
+      onFocus={(e) => setSearching(e.target instanceof HTMLInputElement && e.target.type === 'search')}
+      onBlur={() => setSearching(false)}>
       <header className="sheet__head">
         <button type="button" className="icon-btn sheet__close" onClick={onBack ?? onClose} aria-label={onBack ? t('common.back') : t('common.close')}>
           <Icon name={onBack ? 'back' : 'close'} />
