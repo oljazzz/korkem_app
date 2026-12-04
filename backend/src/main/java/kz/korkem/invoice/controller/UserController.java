@@ -5,6 +5,7 @@ import java.security.Principal;
 import java.util.List;
 import kz.korkem.invoice.dto.UserDtos.UserDto;
 import kz.korkem.invoice.dto.UserDtos.UserRequest;
+import kz.korkem.invoice.service.TwoFactorService;
 import kz.korkem.invoice.service.UserService;
 import kz.korkem.invoice.security.AdminOnly;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
 
     private final UserService users;
+    private final TwoFactorService twoFactor;
 
     @GetMapping
     public List<UserDto> list() {
@@ -46,6 +48,13 @@ public class UserController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void signOut(@PathVariable Long id) {
         users.signOut(id);
+    }
+
+    /** Turns two-step login off for a user who lost their phone; their sessions end. */
+    @PostMapping("/{id}/reset-2fa")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetTwoFactor(@PathVariable Long id) {
+        twoFactor.reset(id);
     }
 
     @DeleteMapping("/{id}")

@@ -48,6 +48,27 @@ public class AppUser {
 
     private Instant passwordChangedAt;
 
+    /** The authenticator app's key, encrypted (TotpCipher); null when two-step login was never set up. */
+    private String totpSecret;
+
+    /** Logins need a code from the app (or a recovery code) after the password. */
+    @Column(nullable = false)
+    private boolean totpEnabled;
+
+    /** The time step of the last accepted code: the same code cannot be used twice. */
+    private Long totpLastStep;
+
+    /** Hashes of the unused recovery codes, one per line. */
+    private String totpRecovery;
+
+    /** Two-step login off, its key and recovery codes gone. */
+    public void clearTotp() {
+        totpSecret = null;
+        totpEnabled = false;
+        totpLastStep = null;
+        totpRecovery = null;
+    }
+
     /** Ends every session of the user: tokens issued before this call stop working. */
     public void revokeTokens() {
         tokenVersion++;

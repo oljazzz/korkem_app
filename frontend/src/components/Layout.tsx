@@ -124,6 +124,12 @@ export function Layout() {
       </aside>
 
       <main className="main">
+        {user?.role === 'ADMIN' && !user.twoFactor && (
+          <div className="tfa-banner" role="status">
+            <p>{t('tfa.banner')}</p>
+            <button type="button" className="btn btn--primary btn--s" onClick={() => setAccount(true)}>{t('tfa.bannerAction')}</button>
+          </div>
+        )}
         <Outlet />
       </main>
 

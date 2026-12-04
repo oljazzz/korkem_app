@@ -58,6 +58,8 @@ secret() { # name, value (used only if the secret does not exist yet)
 secret korkem-app-db-password "$(openssl rand -hex 32)"
 secret korkem-db-password "$NEONPW"
 secret korkem-jwt-secret "$(openssl rand -base64 48 | tr -d '\n')"
+# Encrypts the two-step login keys; kept apart from the database, never changed (that turns 2FA off)
+secret korkem-totp-key "$(openssl rand -base64 48 | tr -d '\n')"
 secret korkem-admin-password "$ADMINPW"
 # Migrations run here, as the owner of the tables; the server gets a role that can use the data but not
 # change the schema, the audit log's protection or its entries. It never sees the owner's password.
@@ -75,8 +77,8 @@ PGPASSWORD=$OWNERPW APPPW=$APPPW docker run --rm -i -e PGPASSWORD -e APPPW -v /e
 # One small instance that sleeps when idle: the cost limits. Four connections are plenty for one shop.
 "${G[@]}" run deploy $SERVICE --source . --region $REGION --service-account "$SA" --build-service-account "projects/$PROJECT/serviceAccounts/$BSA" --allow-unauthenticated \
   --cpu 1 --memory 512Mi --min-instances 0 --max-instances 1 --concurrency 40 --timeout 120 --cpu-throttling --cpu-boost \
-  --set-env-vars "^##^APP_ENV=prod##COOKIE_SECURE=true##DB_USER=$APPUSER##DB_OWNER=$DBUSER##DB_URL=$JDBC##SPRING_FLYWAY_ENABLED=false##SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE=4##SPRING_DATASOURCE_HIKARI_MINIMUMIDLE=0##SPRING_DATASOURCE_HIKARI_IDLETIMEOUT=60000##SERVER_TOMCAT_THREADS_MAX=15##TRACING_SAMPLING=0" \
-  --set-secrets "DB_PASSWORD=korkem-app-db-password:latest,JWT_SECRET=korkem-jwt-secret:latest,ADMIN_PASSWORD=korkem-admin-password:latest"
+  --set-env-vars "^##^APP_ENV=prod##COOKIE_SECURE=true##DB_USER=$APPUSER##DB_OWNER=$DBUSER##DB_URL=$JDBC##SPRING_FLYWAY_ENABLED=false##SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE=4##SPRING_DATASOURCE_HIKARI_MINIMUMIDLE=0##SPRING_DATASOURCE_HIKARI_IDLETIMEOUT=60000##SERVER_TOMCAT_THREADS_MAX=15##TRACING_SAMPLING=0##API_DOCS_ENABLED=false" \
+  --set-secrets "DB_PASSWORD=korkem-app-db-password:latest,JWT_SECRET=korkem-jwt-secret:latest,ADMIN_PASSWORD=korkem-admin-password:latest,TOTP_KEY=korkem-totp-key:latest"
 # The server used to read the owner's password; now that the new version runs without it, it may not
 "${G[@]}" secrets remove-iam-policy-binding korkem-db-password --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor >/dev/null 2>&1 || true
 # Old images would outgrow the free 0.5 GB of storage: keep only the latest two

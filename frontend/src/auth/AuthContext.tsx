@@ -5,7 +5,10 @@ import type { User } from '../api/types'
 interface AuthState {
   user: User | null
   loading: boolean
-  login: (username: string, password: string, remember: boolean) => Promise<void>
+  /** {@code code}: from the authenticator app (or a recovery code) when two-step login is on. */
+  login: (username: string, password: string, remember: boolean, code?: string) => Promise<void>
+  /** Reads the user again (after a change to their own security settings). */
+  refresh: () => Promise<void>
   logout: () => Promise<void>
   /** Replaces the password; other sessions end, this one continues. */
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>
@@ -69,8 +72,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => channel.close()
   }, [loadMe])
 
-  const login = useCallback(async (username: string, password: string, remember: boolean) => {
-    const res = await http.post<{ user: User }>('/api/auth/login', { username, password, remember })
+  const login = useCallback(async (username: string, password: string, remember: boolean, code?: string) => {
+    const res = await http.post<{ user: User }>('/api/auth/login', { username, password, remember, code: code || undefined })
     setUser(res.user)
     broadcast('login')
   }, [])
@@ -94,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, changePassword, logoutAll }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, loading, login, refresh: loadMe, logout, changePassword, logoutAll }}>{children}</AuthContext.Provider>
   )
 }
 

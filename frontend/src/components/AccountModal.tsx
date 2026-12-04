@@ -4,9 +4,10 @@ import { useAuth } from '../auth/AuthContext'
 import { Alert } from './Alert'
 import { Modal } from './Modal'
 import { PasswordChangeForm } from './PasswordChangeForm'
+import { TwoFactorSection } from './TwoFactorSection'
 import { useToast } from './Toast'
 
-/** The signed-in user's own security: their password and their sessions on other devices. */
+/** The signed-in user's own security: their password, two-step login and sessions on other devices. */
 export function AccountModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
   const { user, logoutAll } = useAuth()
@@ -26,6 +27,8 @@ export function AccountModal({ onClose }: { onClose: () => void }) {
     <Modal title={t('account.title', { name: user?.username ?? '' })} onClose={onClose}>
       <h3 className="account__heading">{t('account.password')}</h3>
       <PasswordChangeForm autoFocus onDone={() => { onClose(); toast.show(t('password.changed')) }} />
+
+      <TwoFactorSection />
 
       <h3 className="account__heading account__sessions">{t('account.sessions')}</h3>
       <p className="muted">{t('account.sessionsText')}</p>

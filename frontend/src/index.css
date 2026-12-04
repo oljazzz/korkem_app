@@ -1536,3 +1536,18 @@ html { scrollbar-gutter: stable; }
 }
 /* The product list may be wider than its field, so names stay on one or two lines */
 @media (min-width: 761px) { .quick-add__product .combo__list { min-width: 440px; } }
+
+/* ---------- Two-step login: account section, QR, recovery codes ---------- */
+.tfa { margin-top: var(--kr-mu150); }
+.tfa__steps { margin: 0 0 var(--kr-mu075); padding-left: 1.25em; }
+.tfa__steps li + li { margin-top: var(--kr-mu025); }
+.tfa__scan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kr-mu100); margin-bottom: var(--kr-mu100); }
+.tfa__scan > div { flex: 1; min-width: 180px; }
+.qr { display: block; flex: none; border-radius: var(--kr-radius-m); }
+.tfa__secret { display: block; margin-top: var(--kr-mu025); font-size: var(--kr-font-04); letter-spacing: .04em; word-break: break-all; user-select: all; }
+.tfa__input, .login__code { font-variant-numeric: tabular-nums; letter-spacing: .12em; }
+.tfa__codes { columns: 2; margin: var(--kr-mu075) 0; padding-left: 1.6em; font-size: var(--kr-font-05); }
+.tfa__codes li { break-inside: avoid; padding: 2px 0; }
+.tfa__state.is-on { color: var(--success-text); font-weight: var(--kr-weight-bold); }
+.tfa-banner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kr-mu050) var(--kr-mu100); margin-bottom: var(--kr-mu100); padding: var(--kr-mu075) var(--kr-mu100); border: 1px solid var(--warning); border-radius: var(--kr-radius-m); background: var(--warning-soft); }
+.tfa-banner p { flex: 1; min-width: 220px; margin: 0; }

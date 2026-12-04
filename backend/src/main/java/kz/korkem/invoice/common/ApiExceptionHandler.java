@@ -5,6 +5,7 @@ import java.util.Map;
 
 import kz.korkem.invoice.properties.Messages;
 import kz.korkem.invoice.exception.ApiException;
+import kz.korkem.invoice.exception.TwoFactorRequiredException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,13 @@ public class ApiExceptionHandler {
     public record ApiError(String message, Map<String, String> fields) {}
 
     private final Messages messages;
+
+    /** The login form shows its code field when "totp" is among the fields. */
+    @ExceptionHandler(TwoFactorRequiredException.class)
+    ResponseEntity<ApiError> twoFactor(TwoFactorRequiredException e) {
+        String message = messages.get(e.getMessage());
+        return error(HttpStatus.UNAUTHORIZED, message, Map.of("totp", message));
+    }
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ApiError> api(ApiException e) {

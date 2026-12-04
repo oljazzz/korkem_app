@@ -14,7 +14,9 @@ public final class UserDtos {
     private UserDtos() {}
 
     public record UserDto(Long id, String username, String firstName, String lastName, String email,
-                          String timeZone, Role role, boolean active, boolean mustChangePassword) {}
+                          String timeZone, Role role, boolean active, boolean mustChangePassword,
+                          /** Logins need a code from an authenticator app. */
+                          boolean twoFactor) {}
 
     /**
      * {@code password} is optional on update: blank keeps the old one. A password set here is temporary:
@@ -29,7 +31,20 @@ public final class UserDtos {
             boolean active,
             @Size(min = PasswordPolicy.MIN_LENGTH, max = PasswordPolicy.MAX_LENGTH, message = "{validation.password.short}") String password) {}
 
-    public record LoginRequest(@NotBlank String username, @NotBlank String password, Boolean remember) {}
+    /** {@code code}: from the authenticator app, or a recovery code; needed only when two-step login is on. */
+    public record LoginRequest(@NotBlank String username, @NotBlank String password, Boolean remember,
+                               @Size(max = 20) String code) {}
+
+    /** The key to add to an authenticator app: as a QR code ({@code uri}) or typed in ({@code secret}). */
+    public record TotpSetup(String secret, String uri) {}
+
+    public record TotpCode(@NotBlank @Size(max = 20) String code) {}
+
+    /** Shown once, when two-step login is turned on: each opens one login without the app. */
+    public record RecoveryCodes(java.util.List<String> codes) {}
+
+    /** Turning two-step login off: the password and a current code. */
+    public record TotpOff(@NotBlank String password, @NotBlank @Size(max = 20) String code) {}
 
     public record LoginResponse(Instant expiresAt, UserDto user) {}
 

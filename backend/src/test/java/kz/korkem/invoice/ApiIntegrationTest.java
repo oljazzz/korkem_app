@@ -304,7 +304,8 @@ class ApiIntegrationTest {
     }
 
     @Test
-    void repeatedFailedLoginsAreThrottled() throws Exception {
+    @ExtendWith(OutputCaptureExtension.class)
+    void repeatedFailedLoginsAreThrottled(CapturedOutput out) throws Exception {
         String admin = login();
         createUser(admin, "victim1", "MANAGER");
         for (int i = 0; i < 5; i++) {
@@ -317,6 +318,8 @@ class ApiIntegrationTest {
                         .content("{\"username\":\"victim1\",\"password\":\"secret-123\"}"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"));
+        // A warning the alerting policy emails on, without the password that was typed
+        org.hamcrest.MatcherAssert.assertThat(out.getAll(), allOf(containsString("LOGIN_ALERT"), not(containsString("wrong-pass"))));
     }
 
     @Test
@@ -387,6 +390,65 @@ class ApiIntegrationTest {
                 containsString("\"user\":\"bulk1\",\"action\":\"DELETE\",\"type\":\"CLIENT\""),
                 containsString("\"label\":\"Жаппай 3\""),
                 containsString("MASS_CHANGE user=bulk1 deleted=3 within=10min")));
+    }
+
+    @Test
+    void twoStepLoginNeedsTheAppCodeOrARecoveryCode() throws Exception {
+        String admin = login();
+        String id = createUser(admin, "tfa1", "ADMIN");
+        String tfa = login("tfa1", "secret-123");
+        String secret = extract(mvc.perform(post("/api/auth/2fa/setup").header("Authorization", tfa))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.uri").value(startsWith("otpauth://totp/")))
+                .andReturn().getResponse().getContentAsString(), "secret");
+        byte[] key = kz.korkem.invoice.util.Totp.unbase32(secret);
+        long step = kz.korkem.invoice.util.Totp.step(java.time.Instant.now());
+        String now = kz.korkem.invoice.util.Totp.code(key, step);
+        String wrong = now.equals("000000") ? "111111" : "000000";
+
+        mvc.perform(post("/api/auth/2fa/enable").header("Authorization", tfa).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"" + wrong + "\"}")).andExpect(status().isBadRequest());
+        String codes = mvc.perform(post("/api/auth/2fa/enable").header("Authorization", tfa).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"" + now + "\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.codes.length()").value(8))
+                .andReturn().getResponse().getContentAsString();
+        String recovery = extract(codes.replace("\"codes\":[", "\"first\":"), "first");
+
+        // The right password alone is not enough; the form is told to ask for the code
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"tfa1\",\"password\":\"secret-123\"}"))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.fields.totp").exists())
+                .andExpect(header().doesNotExist("Set-Cookie"));
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"tfa1\",\"password\":\"secret-123\",\"code\":\"" + wrong + "\"}"))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.fields.totp").exists());
+        // The code that turned it on was used up; the next one works
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"tfa1\",\"password\":\"secret-123\",\"code\":\"" + now + "\"}"))
+                .andExpect(status().isUnauthorized());
+        String next = kz.korkem.invoice.util.Totp.code(key, step + 1);
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"tfa1\",\"password\":\"secret-123\",\"code\":\"" + next + "\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.user.twoFactor").value(true));
+        // A recovery code opens one login, typed in any case
+        String upper = recovery.toUpperCase(java.util.Locale.ROOT);
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"tfa1\",\"password\":\"secret-123\",\"code\":\"" + upper + "\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"tfa1\",\"password\":\"secret-123\",\"code\":\"" + recovery + "\"}"))
+                .andExpect(status().isUnauthorized());
+        // The key is stored encrypted, never as the app has it
+        String stored = jdbc.queryForObject("select totp_secret from app_user where username = 'tfa1'", java.util.Map.of(), String.class);
+        org.junit.jupiter.api.Assertions.assertFalse(stored.contains(secret));
+
+        // A lost phone: an admin turns it off, and the old session ends
+        mvc.perform(post("/api/users/" + id + "/reset-2fa").header("Authorization", admin)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/auth/me").header("Authorization", tfa)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"tfa1\",\"password\":\"secret-123\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.user.twoFactor").value(false));
+        mvc.perform(get("/api/audit").param("entityType", "USER").param("entityId", id).header("Authorization", admin))
+                .andExpect(jsonPath("$.items[*].changes.twoFactor.new").value(hasItems(true, false)));
     }
 
     private String json(String auth, org.springframework.test.web.servlet.RequestBuilder req, int status) throws Exception {

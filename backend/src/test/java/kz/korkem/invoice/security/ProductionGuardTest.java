@@ -16,22 +16,24 @@ class ProductionGuardTest {
     @Test
     void devAllowsDefaults() {
         assertDoesNotThrow(() -> new ProductionGuard("dev", new JwtProperties(ProductionGuard.DEV_JWT_SECRET, 12),
-                insecureCookie, "admin").afterPropertiesSet());
+                insecureCookie, "admin", TotpCipher.DEV_KEY).afterPropertiesSet());
     }
 
     @Test
     void prodRejectsDefaults() {
         assertThrows(IllegalStateException.class, () -> new ProductionGuard("prod",
-                new JwtProperties(ProductionGuard.DEV_JWT_SECRET, 12), secureCookie, "Str0ng-pass").afterPropertiesSet());
+                new JwtProperties(ProductionGuard.DEV_JWT_SECRET, 12), secureCookie, "Str0ng-pass", STRONG).afterPropertiesSet());
         assertThrows(IllegalStateException.class, () -> new ProductionGuard("prod",
-                new JwtProperties(STRONG, 12), secureCookie, "admin").afterPropertiesSet());
+                new JwtProperties(STRONG, 12), secureCookie, "admin", TotpCipher.DEV_KEY).afterPropertiesSet());
         assertThrows(IllegalStateException.class, () -> new ProductionGuard("prod",
-                new JwtProperties(STRONG, 12), insecureCookie, "Str0ng-pass").afterPropertiesSet());
+                new JwtProperties(STRONG, 12), insecureCookie, "Str0ng-pass", STRONG).afterPropertiesSet());
+        assertThrows(IllegalStateException.class, () -> new ProductionGuard("prod",
+                new JwtProperties(STRONG, 12), secureCookie, "Str0ng-pass", TotpCipher.DEV_KEY).afterPropertiesSet());
     }
 
     @Test
     void prodAcceptsStrongConfig() {
-        assertDoesNotThrow(() -> new ProductionGuard("prod", new JwtProperties(STRONG, 12), secureCookie, "Str0ng-pass")
+        assertDoesNotThrow(() -> new ProductionGuard("prod", new JwtProperties(STRONG, 12), secureCookie, "Str0ng-pass", STRONG)
                 .afterPropertiesSet());
     }
 }

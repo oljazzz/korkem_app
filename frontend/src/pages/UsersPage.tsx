@@ -83,6 +83,7 @@ export function UsersPage() {
                   <td className={u.active ? '' : 'muted-cell'} data-label={t('users.status')}>
                     {u.active ? t('users.active') : t('users.blocked')}
                     {u.active && u.mustChangePassword && <span className="cell-sub">{t('users.mustChangePassword')}</span>}
+                    {u.active && <span className="cell-sub">{u.twoFactor ? t('users.tfaOn') : u.role === 'ADMIN' ? t('users.tfaOffAdmin') : t('users.tfaOff')}</span>}
                   </td>
                   <RowActions name={u.username} onEdit={() => setEditing(u)} onDelete={del} />
                 </tr>
@@ -138,6 +139,7 @@ function UserForm({ user, isSelf, onClose, onSaved }: {
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [signedOut, setSignedOut] = useState<'confirm' | 'done' | null>(null)
+  const [tfaReset, setTfaReset] = useState<'confirm' | 'done' | null>(null)
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }))
 
   const save = async () => {
@@ -165,6 +167,17 @@ function UserForm({ user, isSelf, onClose, onSaved }: {
     } catch (e) {
       setErrors({ _: (e as Error).message })
       setSignedOut(null)
+    }
+  }
+
+  const resetTwoFactor = async () => {
+    if (!user) return
+    try {
+      await api.users.resetTwoFactor(user.id)
+      setTfaReset('done')
+    } catch (e) {
+      setErrors({ _: (e as Error).message })
+      setTfaReset(null)
     }
   }
 
@@ -231,6 +244,23 @@ function UserForm({ user, isSelf, onClose, onSaved }: {
               </>
             ) : (
               <button type="button" className="btn btn--outline" onClick={() => setSignedOut('confirm')}>{t('users.signOut')}</button>
+            )}
+          </div>
+        )}
+        {user && !isSelf && user.twoFactor && (
+          <div className="user-sessions">
+            {tfaReset === 'done' ? (
+              <p className="muted" role="status">{t('users.tfaResetDone')}</p>
+            ) : tfaReset === 'confirm' ? (
+              <>
+                <p className="muted">{t('users.tfaResetText', { name: user.username })}</p>
+                <div className="account__confirm">
+                  <button type="button" className="btn btn--danger-solid" onClick={resetTwoFactor}>{t('users.tfaResetConfirm')}</button>
+                  <button type="button" className="btn btn--ghost" onClick={() => setTfaReset(null)}>{t('common.cancel')}</button>
+                </div>
+              </>
+            ) : (
+              <button type="button" className="btn btn--outline" onClick={() => setTfaReset('confirm')}>{t('users.tfaReset')}</button>
             )}
           </div>
         )}

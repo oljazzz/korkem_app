@@ -34,6 +34,9 @@ app:
       # Counted from the audit log, so restarts do not reset it.
       max-failures: 5
       window-minutes: 15
+    # Encrypts the authenticator-app keys of two-step login. Required in prod: a random string kept
+    # outside the database (Secret Manager). Changing it turns two-step login off for everyone.
+    totp-key: ${TOTP_KEY:dev-totp-key-change-me}
     # A session unused for this long ends (0 = off); none lasts longer than jwt.ttl-hours from login
     idle-minutes: ${SESSION_IDLE_MINUTES:120}
   audit:

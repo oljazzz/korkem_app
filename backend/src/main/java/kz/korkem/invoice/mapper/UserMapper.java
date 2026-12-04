@@ -10,7 +10,7 @@ public class UserMapper {
 
     public UserDto toDto(AppUser u) {
         return new UserDto(u.getId(), u.getUsername(), u.getFirstName(), u.getLastName(), u.getEmail(),
-                u.getTimeZone(), u.getRole(), u.isActive(), u.isMustChangePassword());
+                u.getTimeZone(), u.getRole(), u.isActive(), u.isMustChangePassword(), u.isTotpEnabled());
     }
 
     /** Never the password hash; a new password shows up only as the "password" field changing. */
@@ -23,6 +23,7 @@ public class UserMapper {
                 .put("timeZone", u.getTimeZone())
                 .put("role", u.getRole())
                 .put("active", u.isActive())
-                .put("mustChangePassword", u.isMustChangePassword());
+                .put("mustChangePassword", u.isMustChangePassword())
+                .put("twoFactor", u.isTotpEnabled());
     }
 }

@@ -54,7 +54,7 @@ export type InvoiceRequest = {
     sortOrder: number | null
   }[]
 }
-export type UserRequest = Omit<User, 'id' | 'mustChangePassword'> & { password: string | null }
+export type UserRequest = Omit<User, 'id' | 'mustChangePassword' | 'twoFactor'> & { password: string | null }
 
 export const api = {
   settings: () => http.get<Settings>('/api/settings'),
@@ -125,5 +125,14 @@ export const api = {
     remove: (id: number) => http.delete(`/api/users/${id}`),
     /** Ends every session of the user, on all devices. */
     signOut: (id: number) => http.post<void>(`/api/users/${id}/sign-out`, {}),
+    /** Turns two-step login off for a user who lost their phone; their sessions end. */
+    resetTwoFactor: (id: number) => http.post<void>(`/api/users/${id}/reset-2fa`, {}),
+  },
+  twoFactor: {
+    /** A new key for the authenticator app (as a QR code and as text). */
+    setup: () => http.post<{ secret: string; uri: string }>('/api/auth/2fa/setup', {}),
+    /** Turns it on with a first code from the app; returns the one-time recovery codes. */
+    enable: (code: string) => http.post<{ codes: string[] }>('/api/auth/2fa/enable', { code }),
+    disable: (password: string, code: string) => http.post<void>('/api/auth/2fa/disable', { password, code }),
   },
 }

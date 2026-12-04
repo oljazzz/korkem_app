@@ -10,6 +10,7 @@ import kz.korkem.invoice.entities.AppUser;
 import kz.korkem.invoice.enums.AuditAction;
 import kz.korkem.invoice.enums.AuditEntityType;
 import kz.korkem.invoice.enums.LoginFailure;
+import kz.korkem.invoice.exception.TwoFactorRequiredException;
 import kz.korkem.invoice.exception.BadRequestException;
 import kz.korkem.invoice.exception.NotFoundException;
 import kz.korkem.invoice.exception.TooManyRequestsException;
@@ -52,10 +53,11 @@ public class AuthService {
     private final UserMapper mapper;
     private final PasswordEncoder encoder;
     private final AuditService audit;
+    private final TwoFactorService twoFactor;
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    public Login login(String username, String password, boolean remember, String ip) {
+    public Login login(String username, String password, String code, boolean remember, String ip) {
         String name = username.trim();
         throttle(name, ip);
         Authentication auth;
@@ -65,8 +67,17 @@ public class AuthService {
             failed(users.findByUsernameIgnoreCase(name));
             throw e;
         }
-        attempts.succeeded(name, ip);
         AppUser user = users.findByUsernameIgnoreCase(auth.getName()).orElseThrow();
+        if (user.isTotpEnabled()) {
+            // The attempt counted above stays counted until the whole login succeeds: guessing the code
+            // is throttled like guessing the password
+            if (code == null || code.isBlank()) throw new TwoFactorRequiredException("error.totp.required");
+            if (!Boolean.TRUE.equals(tx.execute(s -> twoFactor.accept(users.findById(user.getId()).orElseThrow(), code)))) {
+                failed(Optional.of(user), LoginFailure.BAD_CODE);
+                throw new TwoFactorRequiredException("error.totp.wrong");
+            }
+        }
+        attempts.succeeded(name, ip);
         // "Remember me" is noted only when ticked: most logins would otherwise carry a "no"
         audit.session(AuditAction.LOGIN, user.getUsername(), user.getId(), Snapshot.of().put("remember", remember ? true : null));
         return new Login(tokens.start(user, remember), mapper.toDto(user));
@@ -137,7 +148,8 @@ public class AuthService {
         try {
             attempts.begin(username, ip);
         } catch (TooManyRequestsException e) {
-            log.warn("A login from {} refused: too many failed attempts", ip); // not what was typed: it may be a password
+            // LOGIN_ALERT: deploy/cloud-run/audit-export.sh emails on it. Not what was typed: it may be a password
+            log.warn("LOGIN_ALERT a login from {} refused: too many failed attempts", ip);
             throw e;
         }
     }
@@ -147,8 +159,11 @@ public class AuthService {
      * their password into the login field).
      */
     private void failed(Optional<AppUser> user) {
-        LoginFailure reason = user.isEmpty() ? LoginFailure.UNKNOWN_USER
-                : user.get().isActive() ? LoginFailure.BAD_PASSWORD : LoginFailure.DISABLED;
+        failed(user, user.isEmpty() ? LoginFailure.UNKNOWN_USER
+                : user.get().isActive() ? LoginFailure.BAD_PASSWORD : LoginFailure.DISABLED);
+    }
+
+    private void failed(Optional<AppUser> user, LoginFailure reason) {
         audit.session(AuditAction.LOGIN_FAILED, user.map(AppUser::getUsername).orElse(null),
                 user.map(AppUser::getId).orElse(null), Snapshot.of().put("reason", reason));
     }

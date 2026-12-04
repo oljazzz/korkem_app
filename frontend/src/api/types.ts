@@ -227,6 +227,8 @@ export interface User {
   active: boolean
   /** The password was set by an admin; nothing else works until the user replaces it. */
   mustChangePassword: boolean
+  /** Logins need a code from an authenticator app after the password. */
+  twoFactor: boolean
 }
 
 /** A line of the reconciliation statement: an invoice (debit) or a payment on it (credit). */
