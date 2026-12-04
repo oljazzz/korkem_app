@@ -3,6 +3,9 @@ package kz.korkem.invoice.service;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -14,14 +17,19 @@ import kz.korkem.invoice.dto.AuditDtos.Change;
 import kz.korkem.invoice.dto.PageResponse;
 import kz.korkem.invoice.enums.AuditAction;
 import kz.korkem.invoice.enums.AuditEntityType;
+import kz.korkem.invoice.properties.AuditAlertProperties;
 import kz.korkem.invoice.repository.AuditLogRepository;
 import kz.korkem.invoice.security.CurrentUser;
 import kz.korkem.invoice.util.Snapshot;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -29,6 +37,10 @@ import tools.jackson.databind.json.JsonMapper;
  * The audit log: who created, changed or deleted what, with the values before and after.
  * Services call it inside their own transaction, after the change is applied, so failed changes
  * leave no entry. Deleted records keep their full last state here.
+ *
+ * <p>Each committed entry is also written to the server log as one {@code AUDIT {json}} line: on Cloud
+ * Run that log is kept apart from the database (deploy/cloud-run/audit-export.sh). When one user
+ * deletes or edits many records within a few minutes, a {@code MASS_CHANGE} warning follows.
  */
 @Service
 @RequiredArgsConstructor
@@ -41,6 +53,11 @@ public class AuditService {
     private final Clock clock;
     private final JsonMapper json;
     private final ObjectProvider<Tracer> tracer;
+    private final AuditAlertProperties alert;
+
+    private static final Logger MIRROR = LoggerFactory.getLogger("korkem.audit");
+    private static final Logger ALERT = LoggerFactory.getLogger("korkem.audit.alert");
+    private static final Set<AuditAction> CHANGES_OF_RECORDS = EnumSet.of(AuditAction.UPDATE, AuditAction.DELETE, AuditAction.MERGE);
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void created(AuditEntityType type, Long id, String label, Snapshot state) {
@@ -130,8 +147,61 @@ public class AuditService {
 
     private void insert(String username, AuditAction action, AuditEntityType type, Long id, String label,
                         Map<String, Map<String, Object>> changes) {
-        log.insert(clock.instant(), username, action, type, id, label, json.writeValueAsString(changes), traceId(),
-                currentUser.ip());
+        Instant at = clock.instant();
+        String traceId = traceId();
+        String ip = currentUser.ip();
+        log.insert(at, username, action, type, id, label, json.writeValueAsString(changes), traceId, ip);
+
+        Map<String, Object> entry = new LinkedHashMap<>();
+        entry.put("at", at.toString());
+        entry.put("user", username);
+        entry.put("action", action);
+        entry.put("type", type);
+        entry.put("id", id);
+        entry.put("label", label);
+        entry.put("changes", changes);
+        entry.put("traceId", traceId);
+        entry.put("ip", ip);
+        String line = json.writeValueAsString(entry);
+        String warning = massChange(username, action, at);
+        afterCommit(() -> {
+            MIRROR.info("AUDIT {}", line);
+            if (warning != null) ALERT.warn(warning);
+        });
+    }
+
+    /** The warning to log when this entry makes the user's recent deletes or changes reach a threshold. */
+    private String massChange(String username, AuditAction action, Instant at) {
+        if (username == null || !CHANGES_OF_RECORDS.contains(action) || alert.windowMinutes() <= 0) return null;
+        Instant since = at.minus(Duration.ofMinutes(alert.windowMinutes()));
+        if (action == AuditAction.DELETE && alert.deletes() > 0) {
+            long n = log.countRecent(username, EnumSet.of(AuditAction.DELETE), since);
+            // Once at the threshold, then again at each multiple, so a long run keeps reminding
+            if (n % alert.deletes() == 0) return warning(username, n, "deleted", at);
+        }
+        if (alert.changes() > 0) {
+            long n = log.countRecent(username, CHANGES_OF_RECORDS, since);
+            if (n % alert.changes() == 0) return warning(username, n, "changed", at);
+        }
+        return null;
+    }
+
+    private String warning(String username, long n, String what, Instant at) {
+        return "MASS_CHANGE user=%s %s=%d within=%dmin at=%s".formatted(username, what, n, alert.windowMinutes(), at);
+    }
+
+    /** Runs {@code task} once the current transaction commits (at once when there is none). */
+    private static void afterCommit(Runnable task) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            task.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                task.run();
+            }
+        });
     }
 
     private String traceId() {

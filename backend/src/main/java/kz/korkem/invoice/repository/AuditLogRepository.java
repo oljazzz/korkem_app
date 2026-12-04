@@ -4,6 +4,7 @@ import static kz.korkem.invoice.constants.DateProps.startOf;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import kz.korkem.invoice.dto.AuditDtos.AuditFilter;
 import kz.korkem.invoice.enums.AuditAction;
@@ -44,6 +45,18 @@ public class AuditLogRepository {
                 .addValue("changes", changesJson)
                 .addValue("traceId", traceId)
                 .addValue("ip", cut(ip, 45)));
+    }
+
+    /** Entries of {@code username} with one of {@code actions} at or after {@code since}. */
+    public long countRecent(String username, Collection<AuditAction> actions, Instant since) {
+        Long n = jdbc.queryForObject("""
+                select count(*) from audit_log
+                where lower(username) = lower(:username) and action in (:actions) and at >= :since
+                """, new MapSqlParameterSource()
+                .addValue("username", username)
+                .addValue("actions", actions.stream().map(Enum::name).toList())
+                .addValue("since", Timestamp.from(since)), Long.class);
+        return n == null ? 0 : n;
     }
 
     private static String cut(String s, int max) {

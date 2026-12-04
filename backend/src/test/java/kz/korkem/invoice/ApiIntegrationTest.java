@@ -11,8 +11,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -362,6 +365,28 @@ class ApiIntegrationTest {
                 () -> jdbc.update("update audit_log set username = 'x'", java.util.Map.of()));
         org.junit.jupiter.api.Assertions.assertThrows(Exception.class,
                 () -> jdbc.update("delete from audit_log", java.util.Map.of()));
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void auditEntriesReachTheLogAndManyDeletesRaiseAnAlert(CapturedOutput out) throws Exception {
+        String admin = login();
+        createUser(admin, "bulk1", "ADMIN");
+        String bulk = login("bulk1", "secret-123");
+        for (int i = 1; i <= 3; i++) {
+            String id = extract(mvc.perform(post("/api/clients").header("Authorization", bulk).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"name\":\"Жаппай " + i + "\"}"))
+                    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "id");
+            mvc.perform(delete("/api/clients/" + id).header("Authorization", bulk)).andExpect(status().isNoContent());
+            // Two deletes are below the threshold (3 in application-test.yml)
+            if (i == 2) org.junit.jupiter.api.Assertions.assertFalse(out.getAll().contains("MASS_CHANGE user=bulk1"));
+        }
+        // Every committed entry is mirrored to the log as one JSON line (kept apart from the database on Cloud Run)
+        org.hamcrest.MatcherAssert.assertThat(out.getAll(), allOf(
+                containsString("AUDIT {\"at\":"),
+                containsString("\"user\":\"bulk1\",\"action\":\"DELETE\",\"type\":\"CLIENT\""),
+                containsString("\"label\":\"Жаппай 3\""),
+                containsString("MASS_CHANGE user=bulk1 deleted=3 within=10min")));
     }
 
     private String json(String auth, org.springframework.test.web.servlet.RequestBuilder req, int status) throws Exception {

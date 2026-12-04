@@ -6,3 +6,9 @@ app:
   # Every test request comes from 127.0.0.1; RequestRateLimiterTest covers the limiter
   rate-limit:
     per-minute: 0
+  # Low, so a test can reach them; other tests may log a warning, which changes nothing
+  audit:
+    alert:
+      window-minutes: 10
+      deletes: 3
+      changes: 1000

@@ -36,6 +36,14 @@ app:
       window-minutes: 15
     # A session unused for this long ends (0 = off); none lasts longer than jwt.ttl-hours from login
     idle-minutes: ${SESSION_IDLE_MINUTES:120}
+  audit:
+    # A MASS_CHANGE warning in the server log when one user, within window-minutes, deletes `deletes`
+    # records or deletes/edits/merges `changes` of them (0 = that check off). deploy/cloud-run/audit-export.sh
+    # turns the warning into an email.
+    alert:
+      window-minutes: ${AUDIT_ALERT_WINDOW_MINUTES:10}
+      deletes: ${AUDIT_ALERT_DELETES:10}
+      changes: ${AUDIT_ALERT_CHANGES:50}
   rate-limit:
     # API requests per minute from one IP (0 = off); above it the server answers 429
     per-minute: ${RATE_LIMIT_PER_MINUTE:600}
