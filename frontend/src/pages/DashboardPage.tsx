@@ -93,7 +93,7 @@ export function DashboardPage() {
           <p className="muted">{data?.lastInvoiceAt ? t('dashboard.lastInvoice', { date: fmtDate(data.lastInvoiceAt) }) : '\u00a0'}</p>
         </div>
         <Horns width={120} className="dash__horns" strokeWidth={2} />
-        <Link to="/invoices/new" className="btn btn--primary btn--lg dash__create">
+        <Link to="/invoices/new" className="btn btn--primary btn--lg dash__create" aria-keyshortcuts="N" title={t('shortcuts.newInvoice')}>
           <Icon name="plus" />
           {t('dashboard.newInvoice')}
         </Link>
@@ -118,7 +118,7 @@ export function DashboardPage() {
                       <span className="strong">{i.clientName}</span>
                       {i.clientPlace && <span className="cell-sub">{i.clientPlace}</span>}
                     </td>
-                    <td className="hide-phone"><PaymentBadge status={i.status} /></td>
+                    <td className="hide-phone">{i.status !== 'PAID' && <PaymentBadge status={i.status} />}</td>
                     <td className="num strong">{fmtMoney(i.total)} ₸</td>
                   </tr>
                 ))}
@@ -215,7 +215,7 @@ export function DashboardPage() {
         </div>
       </div>
 
-      <div className="card">
+      <div className="card dash__categories">
         <div className="card__head">
           <h2 className="card__title">{t('dashboard.categories')}</h2>
           <span className="card__sub">{t('dashboard.categoriesSub')}</span>

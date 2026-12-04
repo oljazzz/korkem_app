@@ -80,6 +80,9 @@ export function ClientsPage() {
   const rows = view === 'debtors' ? (debts?.debtors.map((d) => d.client) ?? []) : list.data.items
   const loading = view === 'debtors' ? debts === null : list.loading
 
+  // A column nobody has filled in only takes room: the town shows under the name anyway
+  const hasCity = rows.some((c) => c.city)
+
   return (
     <section className="page">
       <PageHeader eyebrow={t('clients.eyebrow')} title={t('clients.title')} />
@@ -139,12 +142,12 @@ export function ClientsPage() {
         />
       ) : (
       <div className={`table-wrap ${loading ? 'is-loading' : ''}`} aria-busy={loading}>
-        <table className="table table--cards table--clients">
+        <table className="table table--cards table--clients table--dense">
           <thead>
             <tr>
               <th>{t('clients.colName')}</th>
               <th style={{ width: 190 }}>{t('clients.colPhone')}</th>
-              <th style={{ width: 200 }}>{t('clients.colCity')}</th>
+              {hasCity && <th style={{ width: 200 }}>{t('clients.colCity')}</th>}
               <th className="num" style={{ width: 150 }}>{t('clients.colDebt')}</th>
               <th aria-label={t('clients.colActions')} style={{ width: 96 }} />
             </tr>
@@ -155,11 +158,11 @@ export function ClientsPage() {
               error={view === 'all' ? list.error : null}
               empty={rows.length === 0}
               emptyText={view === 'debtors' ? t('clients.noDebtors') : undefined}
-              colSpan={5}
+              colSpan={hasCity ? 5 : 4}
             />
             {rows.map((c) => (
               <tr key={c.id} {...rowProps(() => open(c), isAdmin ? () => setDeleting(c) : undefined, list.selected?.id === c.id)}>
-                <td data-title>
+                <td className="cell-ellipsis" data-title>
                   <span className="strong">{c.label}</span>
                   {c.city && c.address && <span className="cell-sub">{c.address}</span>}
                   {!c.city && c.place && <span className="cell-sub">{c.place}</span>}
@@ -167,7 +170,7 @@ export function ClientsPage() {
                   <span className="client-line">{[c.city && c.address ? c.address : c.place, c.phone].filter(Boolean).join(' · ')}</span>
                 </td>
                 <td data-label={t('clients.colPhone')} className="nowrap">{c.phone}</td>
-                <td data-label={t('clients.cityShort')}>{c.city}</td>
+                {hasCity && <td data-label={t('clients.cityShort')}>{c.city}</td>}
                 <td className={`num cell-amount ${c.debt > 0 ? 'text-debt' : 'muted-cell'}`}>
                   {c.debt > 0 ? `${fmtMoney(c.debt)} ₸` : '—'}
                 </td>

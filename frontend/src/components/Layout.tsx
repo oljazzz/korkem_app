@@ -25,12 +25,42 @@ const NAV: NavItem[] = [
 ]
 
 
+/**
+ * Keyboard shortcuts, as in Gmail: «/» jumps to the page's search, «N» opens a new invoice.
+ * Matched by key position, so they work with the Kazakh and Russian layouts too, and never
+ * while typing in a field or with a dialog open.
+ */
+function useShortcuts() {
+  const navigate = useNavigate()
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return
+      const el = e.target as HTMLElement | null
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return
+      if (document.querySelector('[role="dialog"], [aria-modal="true"]')) return
+      if (e.code === 'Slash') {
+        const search = document.querySelector<HTMLInputElement>('main input[type="search"]')
+        if (!search) return
+        e.preventDefault()
+        search.focus()
+        search.select()
+      } else if (e.code === 'KeyN' && !e.shiftKey) {
+        e.preventDefault()
+        navigate('/invoices/new')
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [navigate])
+}
+
 export function Layout() {
   const { user, logout } = useAuth()
   const { t } = useTranslation()
   const [theme, setTheme] = useState<Theme>(currentTheme)
   const [account, setAccount] = useState(false)
   const nav = NAV.filter((n) => !n.adminOnly || user?.role === 'ADMIN')
+  useShortcuts()
   // Picking a theme here overrides the system setting from then on
   const toggleTheme = () => {
     const next = theme === 'light' ? 'dark' : 'light'
@@ -188,20 +218,22 @@ function parentPath(path: string) {
 /**
  * Back arrow before a page title. Goes back in the app's own history when there is one
  * (so filters and scroll of the previous page are kept), otherwise to the page one level up.
- * Hidden on the home page, which has nowhere to go back to.
+ * Hidden on the home page, which has nowhere to go back to, and on desktop for a section's own page.
  */
 export function BackButton({ to }: { to?: string }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { t } = useTranslation()
   if (pathname === '/') return null
+  // A section's own page (Invoices, Clients…) is one click away in the side menu on desktop
+  const section = !to && pathname.split('/').filter(Boolean).length <= 1
   const back = () => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
     if (!to && idx > 0) navigate(-1)
     else navigate(to ?? parentPath(pathname))
   }
   return (
-    <button type="button" className="icon-btn back-btn" onClick={back} aria-label={t('common.back')} title={t('common.back')}>
+    <button type="button" className={`icon-btn back-btn ${section ? 'back-btn--section' : ''}`} onClick={back} aria-label={t('common.back')} title={t('common.back')}>
       <Icon name="back" />
     </button>
   )

@@ -16,6 +16,7 @@ import { useToast } from '../components/Toast'
 import { TableState, Toolbar } from '../components/Toolbar'
 import { fmt, fmtDate, fmtMoney } from '../lib/format'
 import { useList } from '../lib/useList'
+import { matchPeriod, PERIODS, periodRange, type PeriodKey } from '../lib/periods'
 import { useTranslation } from 'react-i18next'
 
 export function InvoicesPage() {
@@ -113,6 +114,20 @@ export function InvoicesPage() {
         activeFilters={(from || to ? 1 : 0) + (dueOnly ? 1 : 0)}
         filters={
           <>
+            {/* The same shortcuts as on the dashboard and in reports, folded into one control */}
+            <select
+              className="input toolbar__select toolbar__period"
+              aria-label={t('period.group')}
+              value={!from && !to ? 'all' : (matchPeriod(from, to) ?? 'custom')}
+              onChange={(e) => {
+                const key = e.target.value as PeriodKey
+                if (key === 'all') setPeriod('', '')
+                else setPeriod(...periodRange(key))
+              }}
+            >
+              {PERIODS.map((p) => <option key={p.key} value={p.key}>{t(`period.preset.${p.key}`)}</option>)}
+              <option value="custom" disabled>{t('period.custom')}</option>
+            </select>
             <div className="daterange" role="group" aria-label={t('period.group')}>
               <DateInput value={from} max={to || undefined} ariaLabel={t('period.from')} onChange={(v) => setPeriod(v, to)} />
               <span aria-hidden="true">—</span>
@@ -180,7 +195,7 @@ export function InvoicesPage() {
       {error && <Alert onClose={() => setError(null)}>{error}</Alert>}
 
       <div className={`table-wrap ${list.loading ? 'is-loading' : ''}`} aria-busy={list.loading}>
-        <table className="table table--cards table--invoices">
+        <table className="table table--cards table--invoices table--dense">
           <thead>
             <tr>
               <th className="check">
@@ -207,12 +222,13 @@ export function InvoicesPage() {
                 </td>
                 <td className="mono strong" data-title>№ {i.number}</td>
                 <td className="muted-cell" data-label={t('invoices.colDate')}>{fmtDate(i.createdAt)}</td>
-                <td data-label={t('invoices.colClient')}>
+                <td className="cell-ellipsis" data-label={t('invoices.colClient')}>
                   <span className="strong">{i.clientName}</span>
                   {i.clientPlace && <span className="cell-sub">{i.clientPlace}</span>}
                 </td>
                 <td className="cell-status">
-                  <PaymentBadge status={i.status} />
+                  {/* Paid is the usual case: only unpaid and partly paid stand out */}
+                  {i.status !== 'PAID' && <PaymentBadge status={i.status} />}
                   {i.status === 'PARTIAL' && <span className="cell-sub">{t('invoices.due', { amount: fmtMoney(i.due) })}</span>}
                 </td>
                 <td className="num strong cell-amount">{fmtMoney(i.total)} ₸</td>

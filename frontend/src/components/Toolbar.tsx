@@ -53,6 +53,8 @@ export function Toolbar(p: Props) {
           <Icon name="search" />
           <input
             type="search"
+            aria-keyshortcuts="/"
+            title={t('shortcuts.search')}
             aria-label={p.searchPlaceholder ?? t('common.search')}
             placeholder={p.searchPlaceholder ?? t('common.searchPlaceholder')}
             value={p.search}

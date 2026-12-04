@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { api } from '../api'
 import type { GroupSuggestion } from '../api/types'
 import { Alert } from '../components/Alert'
@@ -30,9 +29,6 @@ export function ProductGroupingPage() {
 
   return (
     <section className="page">
-      <div className="breadcrumbs">
-        <Link to="/products">{t('grouping.breadcrumb')}</Link> › {t('grouping.title')}
-      </div>
       <PageHeader title={t('grouping.title')} />
       <p className="muted grouping-intro">
         {t('grouping.intro')}

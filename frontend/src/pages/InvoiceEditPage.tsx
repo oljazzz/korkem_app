@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, type InvoiceRequest } from '../api'
 import { ApiError } from '../api/http'
@@ -102,6 +102,10 @@ export function InvoiceEditPage() {
   const [dateOpen, setDateOpen] = useState(false)
   // The client was changed from inside the cart: go back to it afterwards
   const backToCart = useRef(false)
+  // The entry bar's product field: after the client is picked, typing goes straight on to products
+  // An empty discount column on every invoice only takes room; it shows once a line has one
+  const anyDiscount = lines.some((l) => l.discount)
+  const quickProduct = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     api.invoices.units().then(setUnits).catch(() => undefined)
@@ -317,9 +321,6 @@ export function InvoiceEditPage() {
         </div>
       ) : (
         <>
-          <div className="breadcrumbs">
-            <Link to="/invoices">{t('invoiceEdit.breadcrumb')}</Link> › {isNew ? t('invoiceEdit.newCrumb') : t('invoiceEdit.number', { number: number ?? '' })}
-          </div>
           <div className="page-title-row">
             <BackButton to="/invoices" />
             <h1 className="page-title">{isNew ? t('invoiceEdit.newTitle') : t('invoiceEdit.title', { number: number ?? '' })}</h1>
@@ -349,7 +350,7 @@ export function InvoiceEditPage() {
           )}
         </div>
       ) : (
-      <div className="form-grid">
+      <div className="form-grid form-grid--head">
         <Field label={t('invoiceEdit.date')}>
           <DateInput
             value={date}
@@ -372,6 +373,7 @@ export function InvoiceEditPage() {
               onChange={(o) => {
                 setClient(o)
                 setDirty(true)
+                if (o) requestAnimationFrame(() => quickProduct.current?.focus())
               }}
               load={(q) =>
                 api.clients.list({ q, size: 30 }).then((p) =>
@@ -444,14 +446,14 @@ export function InvoiceEditPage() {
                 <th className="num">{t('invoiceEdit.colPrice')}</th>
                 <th className="num">{t('invoiceEdit.colQuantity')}</th>
                 <th>{t('invoiceEdit.colUnit')}</th>
-                <th className="num">{t('invoiceEdit.colDiscount')}</th>
+                {anyDiscount && <th className="num">{t('invoiceEdit.colDiscount')}</th>}
                 <th className="num">{t('invoiceEdit.colSum')}</th>
                 <th aria-label={t('invoiceEdit.colActions')} style={{ width: 96 }} />
               </tr>
             </thead>
             <tbody>
               {lines.length === 0 && (
-                <tr><td colSpan={8} className="table__msg">{t('invoiceEdit.emptyHint')}</td></tr>
+                <tr><td colSpan={anyDiscount ? 8 : 7} className="table__msg">{t('invoiceEdit.emptyHint')}</td></tr>
               )}
               {lines.map((l, i) => (
                 <SortableRow key={l.key} id={l.key} className={l.price === 0 ? 'is-unpriced' : undefined} onDoubleClick={() => setEditingLine(l)}>
@@ -472,7 +474,7 @@ export function InvoiceEditPage() {
                   </td>
                   <td className="num line-col">{fmt(l.quantity)}</td>
                   <td className="line-col">{unitLabel(l.unit)}</td>
-                  <td className="num line-col">{l.discount ? `${fmt(l.discount)}%` : ''}</td>
+                  {anyDiscount && <td className="num line-col">{l.discount ? `${fmt(l.discount)}%` : ''}</td>}
                   <td className="num strong line-total">{fmtMoney(l.total)}</td>
                   <td className="row-actions">
                     <button className="icon-btn" title={t('common.edit')} aria-label={t('invoiceEdit.editLine', { name: l.productName })} onClick={() => setEditingLine(l)}>
@@ -486,15 +488,6 @@ export function InvoiceEditPage() {
                 </SortableRow>
               ))}
             </tbody>
-            {lines.length > 0 && (
-              <tfoot>
-                <tr>
-                  <td colSpan={6} className="line-foot-label">{t('invoiceEdit.total')}</td>
-                  <td className="num line-foot-total">{fmtMoney(totals.total)}</td>
-                  <td className="line-col" />
-                </tr>
-              </tfoot>
-            )}
           </table>
         </div>
         </SortableList>
@@ -502,6 +495,7 @@ export function InvoiceEditPage() {
 
         {!phone && (
         <QuickAdd
+          productRef={quickProduct}
           units={units}
           clientId={client?.id ?? null}
           nextSort={nextSort}
@@ -696,11 +690,12 @@ function paymentState(inv: Invoice): PaymentState {
 }
 
 /** Inline entry bar: product → quantity → Enter adds the line and returns focus to the product field. */
-function QuickAdd({ units, clientId, nextSort, onAdd }: {
+function QuickAdd({ units, clientId, nextSort, onAdd, productRef }: {
   units: Unit[]
   clientId: number | null
   nextSort: number
   onAdd: (line: Line) => void
+  productRef: RefObject<HTMLInputElement | null>
 }) {
   const [product, setProduct] = useState<PickOption | null>(null)
   const { t } = useTranslation()
@@ -709,7 +704,6 @@ function QuickAdd({ units, clientId, nextSort, onAdd }: {
   const [discount, setDiscount] = useState('')
   const [unit, setUnit] = useState<UnitCode>('SHT')
   const [errors, setErrors] = useState<Record<string, boolean>>({})
-  const productRef = useRef<HTMLInputElement>(null)
   const qtyRef = useRef<HTMLInputElement>(null)
 
   const p = parseNum(price)

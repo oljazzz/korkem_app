@@ -483,7 +483,7 @@ input[type='checkbox']:checked {
 .row-actions { white-space: nowrap; text-align: right; padding-top: 4px !important; padding-bottom: 4px !important; }
 .quick-add {
   display: grid; align-items: end; gap: var(--kr-mu075);
-  grid-template-columns: minmax(260px, 3fr) minmax(96px, 1fr) minmax(88px, 1fr) 104px 104px minmax(112px, 1fr) auto;
+  grid-template-columns: minmax(200px, 3fr) minmax(80px, 1fr) minmax(72px, 1fr) minmax(88px, 104px) minmax(72px, 104px) minmax(96px, 1fr) auto;
   margin-top: var(--kr-mu075); padding: var(--kr-mu100);
   background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--kr-radius-l);
   box-shadow: var(--kr-shadow-s);
@@ -1507,3 +1507,31 @@ html { scrollbar-gutter: stable; }
 @media (max-width: 760px) { .list-summary, .kpis__note { min-height: 3em; } }
 /* The pager waits for the rows: under a short placeholder it would jump down when they arrive */
 .table-wrap:has(.skeleton-row) + .table-foot { display: none; }
+
+/* Desktop lists, dense as in Gmail: one line per row, the sub-line runs after the name */
+@media (min-width: 761px) {
+  .table--dense td { padding-top: 7px; padding-bottom: 7px; }
+  .table--dense td .cell-sub { display: inline; margin: 0 0 0 var(--kr-mu050); }
+  .table--dense .row-actions .icon-btn { width: 32px; height: 32px; }
+  /* A long address shortens with … instead of making the row two lines tall */
+  .table--dense td.cell-ellipsis { max-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .table--dense td.mono { white-space: nowrap; }
+}
+
+/* Invoice head on desktop: date and client in one row, labels above, the full width of the page */
+@media (min-width: 761px) {
+  .form-grid--head { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--kr-mu050) var(--kr-mu150); max-width: none; padding: var(--kr-mu100) var(--kr-mu150); }
+  .form-grid--head .field { grid-template-columns: minmax(0, 1fr); gap: var(--kr-mu025); margin-bottom: 0; }
+  .form-grid--head .repeat-bar { grid-column: 1 / -1; margin-top: var(--kr-mu050); }
+  .form-grid--head .field__label { padding-top: 0; }
+}
+@media (min-width: 761px) { .back-btn--section { display: none; } }
+
+/* Dashboard: a card with little to say stays short instead of stretching to its neighbour;
+   categories run down two columns on a wide screen instead of one long list */
+.dash__today { align-items: start; }
+@media (min-width: 1000px) {
+  .dash__categories .barlist { display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, auto); grid-template-columns: 1fr 1fr; gap: var(--kr-mu075) var(--kr-mu250); }
+}
+/* The product list may be wider than its field, so names stay on one or two lines */
+@media (min-width: 761px) { .quick-add__product .combo__list { min-width: 440px; } }

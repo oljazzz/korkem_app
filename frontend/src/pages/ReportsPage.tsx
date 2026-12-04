@@ -182,9 +182,8 @@ export function ReportsPage() {
       <div className="toolbar no-print">
         <label className="search toolbar__search">
           <Icon name="search" />
-          <input type="search" placeholder={t('reports.searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" aria-keyshortcuts="/" title={t('shortcuts.search')} placeholder={t('reports.searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
-        <span className="muted">{subtitle}</span>
       </div>
 
       <div className={`table-wrap ${loading ? 'is-loading' : ''}`} aria-busy={loading}>

@@ -10,6 +10,7 @@ import { Icon } from '../components/Icon'
 import { MergeClientsModal } from '../components/MergeClientsModal'
 import { WhatsAppButton } from '../components/WhatsAppButton'
 import { useSettings } from '../lib/settings'
+import { useNarrow } from '../lib/useNarrow'
 import { debtText, phonesOf } from '../lib/whatsapp'
 import { PaymentBadge } from '../components/PaymentBadge'
 import { rowProps } from '../components/RowActions'
@@ -30,6 +31,7 @@ export function ClientPage() {
   const isAdmin = useIsAdmin()
   const [editing, setEditing] = useState(false)
   const [tab, setTab] = useState<'invoices' | 'products'>('invoices')
+  const phone = useNarrow()
   const [merging, setMerging] = useState(false)
   const [version, setVersion] = useState(0)
   const { company } = useSettings()
@@ -60,11 +62,48 @@ export function ClientPage() {
   const c = data?.client
   const phones = c?.phone?.split(',').map((p) => p.trim()).filter(Boolean) ?? []
 
+  const invoicesPanel = (<>
+    {!data ? <SkeletonList rows={5} /> : data.recentInvoices.length === 0 ? (
+      <p className="muted">{t('client.noInvoices')}</p>
+    ) : (
+      <table className="table table--compact">
+        <tbody>
+          {data.recentInvoices.map((i) => (
+            <tr key={i.id} {...rowProps(() => navigate(`/invoices/${i.id}`))}>
+              <td>
+                <span className="strong nowrap">№ {i.number}</span>
+                <span className="cell-sub">{fmtDate(i.createdAt)}</span>
+              </td>
+              <td>{i.status !== 'PAID' && <PaymentBadge status={i.status} />}</td>
+              <td className="num strong">{fmtMoney(i.total)} ₸</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+    {data && data.invoiceCount > data.recentInvoices.length && (
+      <Link className="text-link card__more" to={`/invoices?client=${id}`}>{t('client.all', { count: fmt(data.invoiceCount) })}</Link>
+    )}
+  </>)
+  const productsPanel = (<>
+    <p className="card__sub card__note">{t('client.topProductsSub')}</p>
+    {!data ? <SkeletonList rows={5} /> : data.topProducts.length === 0 ? (
+      <p className="muted">{t('common.noData')}</p>
+    ) : (
+      <ol className="top-products">
+        {data.topProducts.map((p) => (
+          <li key={p.name}>
+            <span className="top-products__name">{p.name}</span>
+            <span className="top-products__meta">{t('client.topProductMeta', { quantity: fmt(p.quantity), times: p.invoices })}</span>
+            <span className="top-products__sum">{fmtMoney(p.total)} ₸</span>
+          </li>
+        ))}
+      </ol>
+    )}
+  </>)
+
   return (
     <section className="page client">
-      <div className="breadcrumbs">
-        <Link to="/clients">{t('client.breadcrumb')}</Link> › {c?.name ?? '…'}
-      </div>
       <header className="client__head">
         <div className="client__who">
           <div className="page-title-row">
@@ -137,62 +176,40 @@ export function ClientPage() {
         </div>
       </div>
 
-      <div className="card client__history">
-        <div className="card__head card__head--tabs">
-          <div className="tabs" role="tablist" aria-label={t('client.history')}>
-            <button type="button" role="tab" id="client-tab-invoices" aria-controls="client-panel"
-              aria-selected={tab === 'invoices'} className={`tab ${tab === 'invoices' ? 'is-active' : ''}`}
-              onClick={() => setTab('invoices')}>
-              {t('client.tabInvoices')}
-            </button>
-            <button type="button" role="tab" id="client-tab-products" aria-controls="client-panel"
-              aria-selected={tab === 'products'} className={`tab ${tab === 'products' ? 'is-active' : ''}`}
-              onClick={() => setTab('products')}>
-              {t('client.tabProducts')}
-            </button>
+      {phone ? (
+        // Phones: one card, two tabs, so both lists do not stack into a long scroll
+        <div className="card client__history">
+          <div className="card__head card__head--tabs">
+            <div className="tabs" role="tablist" aria-label={t('client.history')}>
+              <button type="button" role="tab" id="client-tab-invoices" aria-controls="client-panel"
+                aria-selected={tab === 'invoices'} className={`tab ${tab === 'invoices' ? 'is-active' : ''}`}
+                onClick={() => setTab('invoices')}>
+                {t('client.tabInvoices')}
+              </button>
+              <button type="button" role="tab" id="client-tab-products" aria-controls="client-panel"
+                aria-selected={tab === 'products'} className={`tab ${tab === 'products' ? 'is-active' : ''}`}
+                onClick={() => setTab('products')}>
+                {t('client.tabProducts')}
+              </button>
+            </div>
+          </div>
+          <div id="client-panel" role="tabpanel" aria-labelledby={`client-tab-${tab}`}>
+            {tab === 'invoices' ? invoicesPanel : productsPanel}
           </div>
         </div>
-        <div id="client-panel" role="tabpanel" aria-labelledby={`client-tab-${tab}`}>
-          {tab === 'invoices' ? (<>
-            {!data ? <SkeletonList rows={5} /> : data.recentInvoices.length === 0 ? (
-              <p className="muted">{t('client.noInvoices')}</p>
-            ) : (
-              <table className="table table--compact">
-                <tbody>
-                  {data.recentInvoices.map((i) => (
-                    <tr key={i.id} {...rowProps(() => navigate(`/invoices/${i.id}`))}>
-                      <td>
-                        <span className="strong nowrap">№ {i.number}</span>
-                        <span className="cell-sub">{fmtDate(i.createdAt)}</span>
-                      </td>
-                      <td><PaymentBadge status={i.status} /></td>
-                      <td className="num strong">{fmtMoney(i.total)} ₸</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-            {data && data.invoiceCount > data.recentInvoices.length && (
-              <Link className="text-link card__more" to={`/invoices?client=${id}`}>{t('client.all', { count: fmt(data.invoiceCount) })}</Link>
-            )}
-          </>) : (<>
-            <p className="card__sub card__note">{t('client.topProductsSub')}</p>
-            {!data ? <SkeletonList rows={5} /> : data.topProducts.length === 0 ? (
-              <p className="muted">{t('common.noData')}</p>
-            ) : (
-              <ol className="top-products">
-                {data.topProducts.map((p) => (
-                  <li key={p.name}>
-                    <span className="top-products__name">{p.name}</span>
-                    <span className="top-products__meta">{t('client.topProductMeta', { quantity: fmt(p.quantity), times: p.invoices })}</span>
-                    <span className="top-products__sum">{fmtMoney(p.total)} ₸</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </>)}
+      ) : (
+        // Desktop has the room to show both side by side
+        <div className="grid-2 client__grid">
+          <div className="card">
+            <div className="card__head"><h2 className="card__title">{t('client.tabInvoices')}</h2></div>
+            {invoicesPanel}
+          </div>
+          <div className="card">
+            <div className="card__head"><h2 className="card__title">{t('client.tabProducts')}</h2></div>
+            {productsPanel}
+          </div>
         </div>
-      </div>
+      )}
 
       {merging && c && (
         <MergeClientsModal
