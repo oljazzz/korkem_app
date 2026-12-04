@@ -35,9 +35,9 @@ fi
 "${G[@]}" storage buckets add-iam-policy-binding "gs://$BUCKET" --member="serviceAccount:$SA" --role=roles/storage.objectCreator >/dev/null
 
 # The image is built by the same build account deploy.sh uses
-"${G[@]}" builds submit deploy/backup --region "$REGION" --tag "$IMAGE" \
-  --service-account "projects/$PROJECT/serviceAccounts/$SERVICE-build@$PROJECT.iam.gserviceaccount.com" \
-  --default-buckets-behavior=regional-user-owned-bucket
+"${G[@]}" builds submit deploy/backup --region "$REGION" --config deploy/backup/cloudbuild.yaml \
+  --substitutions "_IMAGE=$IMAGE" \
+  --service-account "projects/$PROJECT/serviceAccounts/$SERVICE-build@$PROJECT.iam.gserviceaccount.com"
 "${G[@]}" run jobs deploy $JOB --image "$IMAGE" --region $REGION --service-account "$SA" \
   --cpu 1 --memory 1Gi --task-timeout 30m --max-retries 1 \
   --set-env-vars "PGHOST=$HOST,PGDATABASE=$DB,PGUSER=$DBUSER,BUCKET=$BUCKET" \

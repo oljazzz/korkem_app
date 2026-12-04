@@ -1,0 +1,8 @@
+# Builds the backup job's image (backup-schedule.sh). Logs go to Cloud Logging only: the build account
+# may not create the logs bucket Cloud Build would otherwise want.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, -t, $_IMAGE, .]
+images: [$_IMAGE]
+options:
+  logging: CLOUD_LOGGING_ONLY
