@@ -279,6 +279,10 @@ export interface SalesRow {
   total: number
   vat: number
   invoices: number
+  /** Invoices of the whole product, its colours together. */
+  groupInvoices: number
+  /** Label of the unit the quantity is in ("дана"); null when lines used several units. */
+  unit: string | null
 }
 
 export interface SalesReport {
@@ -289,6 +293,8 @@ export interface SalesReport {
   totalQuantity: number
   total: number
   vat: number
+  /** As in {@link SalesRow}, for the total quantity. */
+  unit: string | null
 }
 
 export interface Kpi {
@@ -311,6 +317,9 @@ export interface Ranked {
 export interface Dashboard {
   from: string
   to: string
+  /** The period the KPIs are compared with: the same dates a year or a month earlier, or the one just before. */
+  previousFrom: string
+  previousTo: string
   granularity: 'day' | 'month'
   current: Kpi
   previous: Kpi

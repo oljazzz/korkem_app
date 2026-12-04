@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext'
 import { Icon } from '../components/Icon'
 import { Horns, Logo } from '../components/Ornament'
 import { useTranslation } from 'react-i18next'
+import { usePageTitle } from '../lib/useDocumentTitle'
 
 export function LoginPage() {
   const { user, login } = useAuth()
@@ -21,6 +22,7 @@ export function LoginPage() {
   const [needCode, setNeedCode] = useState(false)
   const [code, setCode] = useState('')
   const codeRef = useRef<HTMLInputElement>(null)
+  usePageTitle(t('login.submit'))
   const detectCaps = (e: KeyboardEvent<HTMLInputElement>) => setCapsLock(e.getModifierState('CapsLock'))
 
   if (user) return <Navigate to="/" replace />
@@ -118,6 +120,7 @@ export function LoginPage() {
         <button className="btn btn--primary btn--lg btn--block" disabled={busy || !username || !password || (needCode && !code.trim())}>
           {busy ? t('login.submitting') : t('login.submit')}
         </button>
+        <p className="login__help muted">{t('login.help')}</p>
         <p className="app-version">{t('login.version', { version: __APP_VERSION__ })}</p>
       </form>
     </div>

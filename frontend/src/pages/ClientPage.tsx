@@ -159,7 +159,7 @@ export function ClientPage() {
       <div className={`kpis ${data ? '' : 'is-loading'}`}>
         <div className={`stat ${c && c.debt > 0 ? 'stat--debt' : ''}`}>
           <div className="stat__label">{t('client.debt')}</div>
-          <div className="stat__value">{c ? fmtMoney(c.debt) : '—'}<span className="stat__unit">₸</span></div>
+          <div className="stat__value">{c ? <>{fmtMoney(c.debt)}<span className="stat__unit">₸</span></> : '—'}</div>
           {c && c.openingDebt > 0 && <div className="stat__exact">{t('client.openingDebt', { amount: fmtMoney(c.openingDebt) })}</div>}
         </div>
         <div className="stat stat--plain">
@@ -168,7 +168,7 @@ export function ClientPage() {
         </div>
         <div className="stat stat--plain">
           <div className="stat__label">{t('client.total')}</div>
-          <div className="stat__value">{data ? fmtMoney(data.total) : '—'}<span className="stat__unit">₸</span></div>
+          <div className="stat__value">{data ? <>{fmtMoney(data.total)}<span className="stat__unit">₸</span></> : '—'}</div>
         </div>
         <div className="stat stat--plain">
           <div className="stat__label">{t('client.last')}</div>

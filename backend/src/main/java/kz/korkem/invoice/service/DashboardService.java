@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -47,17 +48,37 @@ public class DashboardService {
         long days = ChronoUnit.DAYS.between(from, to) + 1;
         Granularity granularity = Granularity.forDays(days);
 
-        List<Inv> invs = invoices(from.minusDays(days), to);
+        LocalDate[] prev = previousPeriod(from, to);
+        List<Inv> invs = invoices(prev[0].isBefore(from) ? prev[0] : from, to);
         List<Inv> current = invs.stream().filter(i -> !i.day().isBefore(from)).toList();
-        List<Inv> previous = invs.stream().filter(i -> i.day().isBefore(from)).toList();
+        List<Inv> previous = invs.stream().filter(i -> !i.day().isBefore(prev[0]) && !i.day().isAfter(prev[1])).toList();
 
         Instant start = startOf(from);
         Instant end = startOf(to.plusDays(1));
-        return new Dashboard(from, to, granularity.code(), kpi(current), kpi(previous),
+        return new Dashboard(from, to, prev[0], prev[1], granularity.code(), kpi(current), kpi(previous),
                 series(current, from, to, granularity),
                 query.topProducts(start, end, TOP), query.topClients(start, end, TOP),
                 query.categories(start, end, messages.get("report.noCategory")),
                 query.lastInvoiceAt());
+    }
+
+    /**
+     * What a period is compared with. This year so far: the same dates a year earlier (Jan 1 – Dec 4 against
+     * last Jan 1 – Dec 4, not the 338 days before, which would hold last December's season). This month so
+     * far, or a whole month: the same days of the month before. Any other period: the equally long one
+     * right before it.
+     */
+    static LocalDate[] previousPeriod(LocalDate from, LocalDate to) {
+        if (from.getDayOfYear() == 1 && to.getYear() == from.getYear()) {
+            return new LocalDate[] {from.minusYears(1), to.minusYears(1)};
+        }
+        if (from.getDayOfMonth() == 1 && YearMonth.from(to).equals(YearMonth.from(from))) {
+            LocalDate pf = from.minusMonths(1);
+            boolean wholeMonth = to.equals(YearMonth.from(to).atEndOfMonth());
+            return new LocalDate[] {pf, wholeMonth ? YearMonth.from(pf).atEndOfMonth() : to.minusMonths(1)};
+        }
+        long days = ChronoUnit.DAYS.between(from, to) + 1;
+        return new LocalDate[] {from.minusDays(days), from.minusDays(1)};
     }
 
     /** Per-invoice totals from {@code from} to {@code to}, on Almaty days (not the database's). */

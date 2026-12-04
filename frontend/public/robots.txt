@@ -1,0 +1,3 @@
+# A shop's working tool, not a public site: nothing here is for search engines
+User-agent: *
+Disallow: /

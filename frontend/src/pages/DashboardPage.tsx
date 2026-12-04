@@ -12,7 +12,7 @@ import { PaymentBadge } from '../components/PaymentBadge'
 import { PeriodPicker } from '../components/PeriodPicker'
 import { rowProps } from '../components/RowActions'
 import { periodRange } from '../lib/periods'
-import { fmtCompact, fmtDate, fmtDayLong, fmtMoney, isoDay, monthsShort } from '../lib/format'
+import { fmtCompact, fmtDate, fmtPct, fmtDayLong, fmtMoney, isoDay, monthsShort } from '../lib/format'
 import { useTranslation } from 'react-i18next'
 
 /** Part of the day in Almaty; the greeting text is dashboard.greeting.<part>. */
@@ -160,7 +160,7 @@ export function DashboardPage() {
       {error && <Alert onClose={() => setError(null)}>{error}</Alert>}
 
       <p className="kpis__note">
-        {data ? t('dashboard.compared', { range: previousRange(data.from, data.to) }) : '\u00a0'}
+        {data ? t('dashboard.compared', { range: `${fmtDate(data.previousFrom)} — ${fmtDate(data.previousTo)}` }) : '\u00a0'}
       </p>
       <div className={`kpis ${loading ? 'is-loading' : ''}`}>
         <Stat label={t('dashboard.revenue')} value={data?.current.revenue} prev={data?.previous.revenue} money />
@@ -233,7 +233,7 @@ function CategoryShares({ data }: { data: Dashboard }) {
   const top = data.categories.slice(0, 8)
   const rest = data.categories.slice(8)
   const restSum = rest.reduce((s, c) => s + c.revenue, 0)
-  const pct = (v: number) => `${((v / total) * 100).toFixed(1)}%`
+  const pct = (v: number) => fmtPct((v / total) * 100)
   return (
     <>
       <BarList items={top.map((c) => ({ name: c.name, value: c.revenue, hint: t('dashboard.share', { pct: pct(c.revenue) }) }))} />
@@ -252,16 +252,6 @@ function isPartial(start: string, index: number, count: number, granularity: str
   const [y, m] = start.split('-').map(Number)
   const monthEnd = isoDay(new Date(Date.UTC(y, m, 0)))
   return (index === 0 && from > start) || (index === count - 1 && to < monthEnd)
-}
-
-/** The equally long period right before [from, to], as the server compares against it. */
-function previousRange(from: string, to: string) {
-  const day = 86400000
-  const f = Date.parse(from)
-  const days = Math.round((Date.parse(to) - f) / day) + 1
-  const prevFrom = new Date(f - days * day).toISOString().slice(0, 10)
-  const prevTo = new Date(f - day).toISOString().slice(0, 10)
-  return `${fmtDate(prevFrom)} — ${fmtDate(prevTo)}`
 }
 
 function monthLabel(iso: string) {
@@ -283,7 +273,7 @@ function Stat({ label, value, prev, money }: { label: string; value?: number; pr
       {delta !== null ? (
         <div className={`stat__delta ${up ? 'is-up' : 'is-down'}`}>
           <Icon name={up ? 'arrowUp' : 'arrowDown'} size={14} />
-          {Math.abs(delta).toFixed(1)}%
+          {fmtPct(Math.abs(delta))}
         </div>
       ) : (
         <div className="stat__delta">&nbsp;</div>

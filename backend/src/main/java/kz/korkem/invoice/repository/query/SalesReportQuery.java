@@ -4,6 +4,8 @@ import static kz.korkem.invoice.constants.DateProps.startOf;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import kz.korkem.invoice.dto.ReportDtos.SalesFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -14,9 +16,15 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class SalesReportQuery {
 
-    /** {@code groupName} is null for products without colours. */
+    /**
+     * {@code groupName} is null for products without colours; {@code unit} is null when the product
+     * was sold in more than one unit.
+     */
     public record Row(String productName, String groupName, String categoryName, BigDecimal quantity,
-                      BigDecimal total, BigDecimal vat, long invoices) {}
+                      BigDecimal total, BigDecimal vat, long invoices, String unit) {}
+
+    /** The product a line belongs to: a colour's product, or the line's own name. */
+    private static final String GROUP = "coalesce(case when l.variant_id is not null then pr.name end, l.product_name)";
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -26,7 +34,8 @@ public class SalesReportQuery {
         return jdbc.query("""
                 select l.product_name, max(case when l.variant_id is not null then pr.name end) as group_name,
                        max(c.name) as category, sum(l.quantity) as qty, sum(l.total) as total,
-                       sum(l.vat) as vat, count(distinct l.invoice_id) as invoices
+                       sum(l.vat) as vat, count(distinct l.invoice_id) as invoices,
+                       case when count(distinct l.unit) = 1 then max(l.unit) end as unit
                 from invoice_line l
                 join invoice i on i.id = l.invoice_id
                 left join category c on c.id = l.category_id
@@ -36,7 +45,17 @@ public class SalesReportQuery {
                  order by sum(l.total) desc, l.product_name
                 """, where.params(), (rs, n) -> new Row(rs.getString("product_name"), rs.getString("group_name"),
                 rs.getString("category"), rs.getBigDecimal("qty"), rs.getBigDecimal("total"),
-                rs.getBigDecimal("vat"), rs.getLong("invoices")));
+                rs.getBigDecimal("vat"), rs.getLong("invoices"), rs.getString("unit")));
+    }
+
+    /** Invoices per product with its colours together: one invoice may hold several colours of a product. */
+    public Map<String, Long> groupInvoices(SalesFilter f) {
+        SqlWhere where = where(f);
+        return jdbc.query("select " + GROUP + " as g, count(distinct l.invoice_id) as n from invoice_line l"
+                        + " join invoice i on i.id = l.invoice_id left join product pr on pr.id = l.product_id "
+                        + where.sql() + " group by 1", where.params(),
+                (rs, n) -> Map.entry(rs.getString("g"), rs.getLong("n")))
+                .stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     public int invoiceCount(SalesFilter f) {

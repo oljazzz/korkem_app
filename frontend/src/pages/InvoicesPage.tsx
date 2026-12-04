@@ -228,7 +228,7 @@ export function InvoicesPage() {
                 </td>
                 <td className="cell-status">
                   {/* Paid is the usual case: only unpaid and partly paid stand out */}
-                  {i.status !== 'PAID' && <PaymentBadge status={i.status} />}
+                  {i.status !== 'PAID' ? <PaymentBadge status={i.status} /> : <span className="paid-note">{t('paymentStatus.PAID')}</span>}
                   {i.status === 'PARTIAL' && <span className="cell-sub">{t('invoices.due', { amount: fmtMoney(i.due) })}</span>}
                 </td>
                 <td className="num strong cell-amount">{fmtMoney(i.total)} ₸</td>

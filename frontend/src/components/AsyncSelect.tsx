@@ -29,12 +29,18 @@ export function AsyncSelect<T extends Option>({
   const [options, setOptions] = useState<T[]>([])
   const [active, setActive] = useState(0)
   const [loading, setLoading] = useState(false)
+  // The text the shown options were loaded for: until the new ones arrive they belong to an older query
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
+  // Enter pressed before the options for the typed text arrived: pick the first of those, not of the old ones
+  const pickWhenLoaded = useRef(false)
   const boxRef = useRef<HTMLDivElement>(null)
   const loadRef = useRef(load)
+  const pickRef = useRef<(o: T) => void>(() => {})
   const listId = useId()
   const { t } = useTranslation()
   useEffect(() => {
     loadRef.current = load
+    pickRef.current = pick
   })
 
   useEffect(() => {
@@ -47,6 +53,11 @@ export function AsyncSelect<T extends Option>({
           if (!cancelled) {
             setOptions(opts)
             setActive(0)
+            setLoadedFor(text)
+            if (pickWhenLoaded.current) {
+              pickWhenLoaded.current = false
+              if (opts[0]) pickRef.current(opts[0])
+            }
           }
         })
         .finally(() => !cancelled && setLoading(false))
@@ -65,13 +76,15 @@ export function AsyncSelect<T extends Option>({
     return () => document.removeEventListener('mousedown', onDoc)
   }, [])
 
-  const pick = (o: T) => {
+  function pick(o: T) {
+    pickWhenLoaded.current = false
     setOpen(false)
     setText('')
     onChange(o)
   }
 
-  const activeId = open && options[active] ? `${listId}-${active}` : undefined
+  const stale = loadedFor !== text
+  const activeId = open && !stale && options[active] ? `${listId}-${active}` : undefined
 
   return (
     <div className="combo" ref={boxRef}>
@@ -94,6 +107,7 @@ export function AsyncSelect<T extends Option>({
           onChange={(e) => {
             setText(e.target.value)
             setOpen(true)
+            pickWhenLoaded.current = false
           }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') {
@@ -103,6 +117,10 @@ export function AsyncSelect<T extends Option>({
             } else if (e.key === 'ArrowUp') {
               e.preventDefault()
               setActive((a) => Math.max(a - 1, 0))
+            } else if (e.key === 'Enter' && open && stale) {
+              // Typed faster than the search answers: wait for it
+              e.preventDefault()
+              pickWhenLoaded.current = true
             } else if (e.key === 'Enter' && open && options[active]) {
               e.preventDefault()
               pick(options[active])
@@ -120,7 +138,7 @@ export function AsyncSelect<T extends Option>({
         <span className="combo__arrow" aria-hidden="true" onMouseDown={(e) => { e.preventDefault(); setOpen((o) => !o) }}>▾</span>
       </div>
       {open && (
-        <ul className="combo__list" role="listbox" id={listId}>
+        <ul className={`combo__list ${stale ? 'is-stale' : ''}`} role="listbox" id={listId} aria-busy={stale || undefined}>
           {loading && options.length === 0 && <li className="combo__empty">{t('common.loading')}</li>}
           {!loading && options.length === 0 && <li className="combo__empty">{t('common.nothingFound')}</li>}
           {options.map((o, i) => (
@@ -129,7 +147,7 @@ export function AsyncSelect<T extends Option>({
               id={`${listId}-${i}`}
               role="option"
               aria-selected={value?.id === o.id}
-              className={`combo__option ${i === active ? 'is-active' : ''} ${value?.id === o.id ? 'is-selected' : ''}`}
+              className={`combo__option ${i === active && !stale ? 'is-active' : ''} ${value?.id === o.id ? 'is-selected' : ''}`}
               onMouseEnter={() => setActive(i)}
               onMouseDown={(e) => {
                 e.preventDefault()

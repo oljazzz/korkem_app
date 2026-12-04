@@ -45,6 +45,9 @@ export function packFromName(name: string): { amount: number; unit: PackUnit } |
   return found.length === 1 && found[0].amount > 0 ? found[0] : null
 }
 
+/** Percentage with a decimal comma like every other number: 13,6%. */
+export const fmtPct = (v: number) => `${short.format(v)}%`
+
 /** Compact number with Kazakh unit words: 145,4 мың · 19,3 млн · 1,2 млрд. */
 export function fmtCompact(v: number) {
   const a = Math.abs(v)

@@ -20,6 +20,9 @@ type SortKey = 'total' | 'quantity' | 'productName'
  * "Sold products" report, as in the legacy system: total quantity and amount per product,
  * for a period / client or for invoices ticked on the invoices page.
  */
+/** "100 дана"; a bare number when the lines were in different units, which do not add up. */
+const withUnit = (quantity: number, unit: string | null) => (unit ? `${fmtMoney(quantity)} ${unit}` : fmtMoney(quantity))
+
 export function ReportsPage() {
   const [params, setParams] = useSearchParams()
   const invoiceIds = params.get('invoiceIds') ?? ''
@@ -83,7 +86,8 @@ export function ReportsPage() {
         quantity,
         total,
         avgPrice: quantity ? total / quantity : 0,
-        invoices: Math.max(...rs.map((r) => r.invoices)),
+        invoices: rs[0].groupInvoices,
+        unit: rs.every((r) => r.unit === rs[0].unit) ? rs[0].unit : null,
       }
     })
     return list.sort((a, b) => (sort === 'productName' ? a.name.localeCompare(b.name, 'kk') : b[sort] - a[sort]))
@@ -166,16 +170,16 @@ export function ReportsPage() {
       <div className={`summary summary--three ${loading ? 'is-loading' : ''}`}>
         <div className="summary__item">
           <span>{t('reports.sold')}</span>
-          <b>{fmtMoney(report?.total)} ₸</b>
+          <b>{report ? `${fmtMoney(report.total)} ₸` : '—'}</b>
         </div>
         <div className="summary__item">
           <span>{t('reports.quantity')}</span>
-          <b>{t('reports.pieces', { count: fmtMoney(report?.totalQuantity) })}</b>
+          <b>{report ? withUnit(report.totalQuantity, report.unit) : '—'}</b>
         </div>
         <div className="summary__item">
           <span>{t('reports.invoices')}</span>
-          <b>{fmt(report?.invoiceCount ?? 0)}</b>
-          <small className="summary__sub">{t('reports.kinds', { count: fmt(report?.rows.length ?? 0) })}</small>
+          <b>{report ? fmt(report.invoiceCount) : '—'}</b>
+          <small className="summary__sub">{report ? t('reports.kinds', { count: fmt(report.rows.length) }) : '\u00a0'}</small>
         </div>
       </div>
 
@@ -217,7 +221,7 @@ export function ReportsPage() {
                       </button>
                     ) : it.name}
                     <span className="report-line">
-                      {[t('reports.line', { quantity: fmtMoney(it.quantity), price: fmtMoney(Math.round(it.avgPrice * 100) / 100) }), it.categoryName]
+                      {[t('reports.line', { quantity: withUnit(it.quantity, it.unit), price: fmtMoney(Math.round(it.avgPrice * 100) / 100) }), it.categoryName]
                         .filter(Boolean).join(' · ')}
                     </span>
                   </td>
@@ -225,14 +229,14 @@ export function ReportsPage() {
                   <td className="num">{fmtMoney(Math.round(it.avgPrice * 100) / 100)}</td>
                   <td className="num">{fmtMoney(it.quantity)}</td>
                   <td className="num strong">{fmtMoney(it.total)}</td>
-                  <td className="num muted-cell">{it.colours ? '' : it.invoices}</td>
+                  <td className="num muted-cell">{it.invoices}</td>
                 </tr>
                 {it.colours && it.rows.map((r) => (
                   <tr key={r.productName} className={`report-colour ${expanded.has(it.name) ? '' : 'is-collapsed'}`}>
                     <td />
                     <td className="report-colour__name">
                       {r.productName.startsWith(`${it.name} — `) ? r.productName.slice(it.name.length + 3) : r.productName}
-                      <span className="report-line">{t('reports.line', { quantity: fmtMoney(r.quantity), price: fmtMoney(r.avgPrice) })}</span>
+                      <span className="report-line">{t('reports.line', { quantity: withUnit(r.quantity, r.unit), price: fmtMoney(r.avgPrice) })}</span>
                     </td>
                     <td />
                     <td className="num">{fmtMoney(r.avgPrice)}</td>

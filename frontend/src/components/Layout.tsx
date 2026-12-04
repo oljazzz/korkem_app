@@ -5,19 +5,21 @@ import { AccountModal } from './AccountModal'
 import { Icon, type IconName } from './Icon'
 import { Logo } from './Ornament'
 import { useTranslation } from 'react-i18next'
+import { usePageTitle } from '../lib/useDocumentTitle'
 import { applyTheme, currentTheme, onSystemThemeChange, saveTheme, type Theme } from '../lib/theme'
 
 
 type NavItem = { to: string; label: NavKey; short?: NavKey; icon: IconName; end?: boolean; adminOnly?: boolean; tab?: boolean }
 
-type NavKey = 'nav.home' | 'nav.homeShort' | 'nav.invoices' | 'nav.invoicesShort' | 'nav.reports' | 'nav.products' | 'nav.clients' | 'nav.users' | 'nav.settings' | 'nav.audit'
+type NavKey = 'nav.home' | 'nav.homeShort' | 'nav.invoices' | 'nav.invoicesShort' | 'nav.reports' | 'nav.products' | 'nav.productsShort' | 'nav.clients' | 'nav.users' | 'nav.settings' | 'nav.audit'
 
 // `tab` items sit in the phone tab bar; the rest go under «Тағы». Labels are kk.json keys.
 const NAV: NavItem[] = [
   { to: '/', label: 'nav.home', short: 'nav.homeShort', icon: 'home', end: true, tab: true },
   { to: '/invoices', label: 'nav.invoices', short: 'nav.invoicesShort', icon: 'invoice', tab: true },
-  { to: '/reports', label: 'nav.reports', icon: 'report', tab: true },
-  { to: '/products', label: 'nav.products', icon: 'tag' },
+  // A shop looks prices up more often than it reads reports: the price list gets the phone tab
+  { to: '/reports', label: 'nav.reports', icon: 'report' },
+  { to: '/products', label: 'nav.products', short: 'nav.productsShort', icon: 'tag', tab: true },
   { to: '/clients', label: 'nav.clients', icon: 'client', tab: true },
   { to: '/users', label: 'nav.users', icon: 'users', adminOnly: true },
   { to: '/settings', label: 'nav.settings', icon: 'settings', adminOnly: true },
@@ -54,6 +56,14 @@ function useShortcuts() {
   }, [navigate])
 }
 
+/** The section a path belongs to, for the tab title; a new invoice has a name of its own. */
+function pageName(pathname: string): NavKey | 'invoiceEdit.newTitle' | null {
+  if (pathname === '/invoices/new') return 'invoiceEdit.newTitle'
+  const item = NAV.filter((n) => (n.end ? pathname === n.to : pathname === n.to || pathname.startsWith(`${n.to}/`)))
+    .sort((a, b) => b.to.length - a.to.length)[0]
+  return item ? item.label : null
+}
+
 export function Layout() {
   const { user, logout } = useAuth()
   const { t } = useTranslation()
@@ -61,6 +71,9 @@ export function Layout() {
   const [account, setAccount] = useState(false)
   const nav = NAV.filter((n) => !n.adminOnly || user?.role === 'ADMIN')
   useShortcuts()
+  const { pathname } = useLocation()
+  const page = pageName(pathname)
+  usePageTitle(page && t(page))
   // Picking a theme here overrides the system setting from then on
   const toggleTheme = () => {
     const next = theme === 'light' ? 'dark' : 'light'
@@ -240,7 +253,7 @@ export function BackButton({ to }: { to?: string }) {
   }
   return (
     <button type="button" className={`icon-btn back-btn ${section ? 'back-btn--section' : ''}`} onClick={back} aria-label={t('common.back')} title={t('common.back')}>
-      <Icon name="back" />
+      <Icon name="back" size={22} />
     </button>
   )
 }
