@@ -184,6 +184,7 @@ function UserForm({ user, isSelf, onClose, onSaved }: {
   return (
     <Modal
       title={user ? t('users.editTitle') : t('users.newTitle')}
+      width={640}
       onClose={onClose}
       footer={
         <>
