@@ -22,6 +22,21 @@ import org.springframework.stereotype.Component;
 @Component
 public class ProductGroupingSuggester {
 
+    private static final Pattern LEADING_NUMBER = Pattern.compile("^\\s*(\\d{1,9})");
+
+    /**
+     * Colours in the order a shop counts them: a leading number by value ("2-желтый" before
+     * "10.фуксия"), then by name. Migration V14 renumbers stored colours the same way.
+     */
+    static final Comparator<String> COLOUR_ORDER = Comparator
+            .comparing((String n) -> leadingNumber(n), Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(String.CASE_INSENSITIVE_ORDER);
+
+    private static Integer leadingNumber(String name) {
+        var m = LEADING_NUMBER.matcher(name);
+        return m.find() ? Integer.valueOf(m.group(1)) : null;
+    }
+
     private static final Pattern SIZE = Pattern.compile("(?iu)(\\d+(?:[.,]\\d+)?)\\s*(кг|kg|гр|г|g|мл|ml|л|l)(?![\\p{L}])");
 
     /** {@code lines}: invoice lines per product id, shown so the user sees which products are in use. */
@@ -111,7 +126,7 @@ public class ProductGroupingSuggester {
             members.replaceAll(m -> m.variantName().isEmpty()
                     ? new GroupMember(m.productId(), m.name(), m.name(), m.price(), m.invoiceLines()) : m);
         }
-        members.sort(Comparator.comparing(GroupMember::variantName, String.CASE_INSENSITIVE_ORDER));
+        members.sort(Comparator.comparing(GroupMember::variantName, COLOUR_ORDER));
         var c = first.getCategory();
         return new GroupSuggestion(name, c == null ? null : c.getId(), c == null ? null : c.getName(), first.getPrice(),
                 first.getPackAmount(), first.getPackUnit(), duplicates, members);

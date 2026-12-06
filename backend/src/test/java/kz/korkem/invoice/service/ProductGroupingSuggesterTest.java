@@ -18,6 +18,13 @@ class ProductGroupingSuggesterTest {
     }
 
     @Test
+    void ordersColoursByTheirNumber() {
+        var names = new java.util.ArrayList<>(List.of("10.фуксия", "2-желтый", "Белый", "1-лимонный", "27.серый", "алый"));
+        names.sort(ProductGroupingSuggester.COLOUR_ORDER);
+        assertEquals(List.of("1-лимонный", "2-желтый", "10.фуксия", "27.серый", "алый", "Белый"), names);
+    }
+
+    @Test
     void normalisesNames() {
         assertEquals(List.of("СТАТУС", "ПФ-115", "БЕЛЫЙ"), ProductGroupingSuggester.tokens("* СТАТУС * ПФ - 115 БЕЛЫЙ 2.6кг"));
         assertEquals(List.of("PUFAMIX", "№1", "ЧЕРНЫЙ"), ProductGroupingSuggester.tokens("PUFAMIX № 1 ЧЕРНЫЙ"));
