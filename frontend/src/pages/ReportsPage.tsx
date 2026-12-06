@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import type { CityCount, SalesReport, SalesRow } from '../api/types'
 import { AsyncSelect, type Option } from '../components/AsyncSelect'
+import { periodRange } from '../lib/periods'
 import { PeriodPicker } from '../components/PeriodPicker'
 import { Alert } from '../components/Alert'
 import { Icon } from '../components/Icon'
@@ -28,7 +29,7 @@ export function ReportsPage() {
   const invoiceIds = params.get('invoiceIds') ?? ''
   const { t } = useTranslation()
   const today = isoDay(new Date())
-  const [from, setFrom] = useState(params.get('from') ?? `${today.slice(0, 8)}01`)
+  const [from, setFrom] = useState(params.get('from') ?? periodRange('1m')[0])
   const [to, setTo] = useState(params.get('to') ?? today)
   const [client, setClient] = useState<Option | null>(null)
   const [city, setCity] = useState('')
