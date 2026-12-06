@@ -152,10 +152,11 @@ input[type='checkbox']:checked {
 .rail__link {
   position: relative; display: flex; align-items: center; gap: var(--kr-mu075); min-height: var(--kr-control-m); padding: 0 var(--kr-mu075);
   border-radius: var(--kr-radius-m); color: var(--text-on-inverse-muted); text-decoration: none; font-size: var(--kr-font-05);
-  transition: background-color var(--kr-motion), color var(--kr-motion);
 }
 .rail__link:hover { background: var(--surface-inverse-hover); color: var(--text-on-inverse); }
-.rail__link.is-active { background: var(--surface-inverse-hover); color: var(--text-on-inverse); font-weight: var(--kr-weight-semibold); }
+/* Items switch at once and keep the text's weight. A fade (stalled while a heavy page renders) or a
+   bolder word on every click left several items lit and the labels jumping when sections were clicked quickly */
+.rail__link.is-active { background: var(--surface-inverse-hover); color: var(--text-on-inverse); }
 .rail__link.is-active::before {
   content: ''; position: absolute; left: calc(-1 * var(--kr-mu075)); top: 10px; bottom: 10px; width: 4px;
   border-radius: 0 var(--kr-radius-m) var(--kr-radius-m) 0; background: var(--brand-accent);
@@ -628,7 +629,10 @@ input[type='checkbox']:checked {
   display: block; height: 12px; border-radius: var(--kr-radius-pill);
   background: linear-gradient(90deg, var(--surface-sunken) 0%, var(--border) 50%, var(--surface-sunken) 100%);
   background-size: 200% 100%;
+  /* Shown only when loading takes a moment: data that arrives quickly replaces nothing that flashed */
+  animation: skeleton-in 0.15s ease 0.3s both;
 }
+@keyframes skeleton-in { from { opacity: 0; } to { opacity: 1; } }
 .skeleton-row td { padding-block: 16px; }
 .skeleton--chart { height: 240px; border-radius: var(--kr-radius-m); }
 .skeleton--line { height: 14px; }
