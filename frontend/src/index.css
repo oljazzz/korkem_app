@@ -41,8 +41,8 @@ a { color: inherit; }
 .btn--primary { background: var(--brand); color: var(--text-on-brand); }
 .btn--primary:hover:not(:disabled) { background: var(--brand-hover); }
 .btn--primary:active:not(:disabled) { background: var(--brand-active); }
-.btn--outline { background: var(--surface); border-color: var(--brand); color: var(--brand); }
-.btn--outline:hover:not(:disabled) { background: var(--brand-soft); color: var(--brand-hover); }
+.btn--outline { background: var(--surface); border-color: var(--brand); color: var(--brand-text); }
+.btn--outline:hover:not(:disabled) { background: var(--brand-soft); color: var(--brand-text-hover); }
 .btn--outline:active:not(:disabled) { background: var(--brand-soft-active); }
 .btn--neutral { background: var(--surface); border-color: var(--neutral-btn); color: var(--neutral-btn); }
 .btn--neutral:hover:not(:disabled) { background: var(--surface-sunken); }
@@ -948,6 +948,9 @@ input[type='checkbox']:checked {
 .dash__today .card { margin-bottom: 0; }
 .dash__today { margin-bottom: var(--kr-mu050); }
 .dash__client { min-width: 0; }
+/* The whole row (name, bar and hint) opens the client or product: the name alone was a 21px target */
+.barlist__row:has(.barlist__link) { position: relative; }
+.barlist__link::after { content: ''; position: absolute; inset: calc(-1 * var(--kr-mu025)) 0; }
 .barlist__link { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 .barlist__link:hover { color: var(--text-link); text-decoration-color: currentColor; }
 .barlist__rest { margin: var(--kr-mu100) 0 0; padding-top: var(--kr-mu075); border-top: 1px solid var(--border); font-size: var(--kr-font-04); color: var(--text-secondary); }
@@ -1489,6 +1492,9 @@ html.has-sheet, html.has-sheet body { overflow: hidden; }
   .table--report tr.report-colour td.num { font-weight: var(--kr-weight-regular); }
   .table--report tfoot tr { border-bottom: 0; background: var(--surface-sunken); font-weight: var(--kr-weight-bold); }
   .table--report .group-row__toggle { display: inline; text-align: left; min-height: 0; }
+  /* The whole card opens the colours: the name alone was a 21px target */
+  .table--report tr.report-group { position: relative; }
+  .table--report .group-row__toggle::after { content: ''; position: absolute; inset: 0; }
   .table--report .table__msg { grid-column: 1 / -1; }
   .report-colour__name { padding-left: 0 !important; }
   .table--report tfoot td { border: 0; }
@@ -1567,3 +1573,8 @@ html { scrollbar-gutter: stable; }
 .page-title-row .page-title { margin-top: 0; }
 .page--editor .page-title-row { margin-bottom: var(--kr-mu150); }
 .page--editor .page-title-row .page-title { margin-bottom: 0; }
+
+/* Reduce Motion (system setting): colour fades and the loading pulse go, content simply appears */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; transition-delay: 0s !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+}

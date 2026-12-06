@@ -134,6 +134,9 @@
   --border-control: var(--kr-grey-600);
 
   --brand: var(--kr-green-600);
+  /* Green text on a page-coloured background (outline buttons): readable at 4.5:1 in both themes */
+  --brand-text: var(--kr-green-600);
+  --brand-text-hover: var(--kr-green-700);
   --brand-hover: var(--kr-green-700);
   --brand-active: var(--kr-green-800);
   --brand-soft: var(--kr-green-100);
@@ -200,6 +203,8 @@
   --border-control: var(--kr-slate-400);
 
   --brand: var(--kr-green-600);
+  --brand-text: var(--kr-green-300);
+  --brand-text-hover: var(--kr-green-200);
   --brand-hover: var(--kr-green-500);
   --brand-active: var(--kr-green-700);
   --brand-soft: #23361c;

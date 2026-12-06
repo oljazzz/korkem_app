@@ -17,6 +17,13 @@ export const LOGOUT_EVENT = 'korkem:logout'
 
 type Query = Record<string, string | number | null | undefined>
 
+/** What went wrong and what to do, for a failure the server did not explain itself. */
+function failure(status: number) {
+  if (status >= 500) return t('api.serverDown')
+  if (status === 413) return t('api.tooLarge')
+  return t('api.error', { status })
+}
+
 function buildUrl(path: string, query?: Query) {
   const params = new URLSearchParams()
   Object.entries(query ?? {}).forEach(([k, v]) => {
@@ -52,7 +59,7 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
 
   const data = await res.json().catch(() => null)
   if (!res.ok) {
-    throw new ApiError(res.status, data?.message ?? t('api.error', { status: res.status }), data?.fields ?? {})
+    throw new ApiError(res.status, data?.message || failure(res.status), data?.fields ?? {})
   }
   return data as T
 }
@@ -76,7 +83,7 @@ async function download(path: string, query?: Query): Promise<void> {
   if (res.status === 401) window.dispatchEvent(new Event(LOGOUT_EVENT))
   if (!res.ok) {
     const data = await res.json().catch(() => null)
-    throw new ApiError(res.status, data?.message ?? t('api.error', { status: res.status }))
+    throw new ApiError(res.status, data?.message || failure(res.status))
   }
   const url = URL.createObjectURL(await res.blob())
   const a = document.createElement('a')
