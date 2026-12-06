@@ -12,7 +12,8 @@ import { ConfirmModal, Modal } from '../components/Modal'
 import { BackButton } from '../components/Layout'
 import { PaymentsPanel, type PaymentState } from '../components/PaymentsPanel'
 import { useToast } from '../components/Toast'
-import { ColourChips } from '../components/ColourChips'
+import { ColourSelect } from '../components/ColourSelect'
+import { Select } from '../components/Select'
 import { loadProducts, type PickOption } from '../lib/productPick'
 import { CartSheet, ClientSheet, ProductSheet, type LineDraft } from '../components/InvoiceSheets'
 import { SortableList, SortableRow } from '../components/Sortable'
@@ -806,10 +807,10 @@ function QuickAdd({ units, clientId, nextSort, onAdd, productRef }: {
       <button className="btn btn--primary quick-add__btn" onClick={add}>
         <Icon name="plus" />{t('invoiceEdit.add')}
       </button>
-      {/* Own full-width row: in the product cell a long colour list stretched the whole bar */}
+      {/* Own row under the bar, so the product cell keeps its width */}
       {product?.opt.variantId && (
         <div className="quick-add__colours">
-          <ColourChips
+          <ColourSelect
             productId={product.opt.productId}
             selectedVariantId={product.opt.variantId}
             onPick={(o) => {
@@ -843,7 +844,6 @@ function LineForm({ line, nextSort, units, clientId, categories, onClose, onSave
   const [price, setPrice] = useState(line.price?.toString() ?? '')
   const [quantity, setQuantity] = useState(line.quantity?.toString() ?? '')
   const [discount, setDiscount] = useState(line.discount?.toString() ?? '')
-  const [sortOrder, setSortOrder] = useState((line.sortOrder ?? nextSort).toString())
   const [errors, setErrors] = useState<Record<string, string>>({})
   const qtyRef = useRef<HTMLInputElement>(null)
 
@@ -872,14 +872,14 @@ function LineForm({ line, nextSort, units, clientId, categories, onClose, onSave
       quantity: q!,
       discount: d,
       total: calc.total,
-      sortOrder: parseNum(sortOrder),
+      sortOrder: line.sortOrder ?? nextSort,
     })
   }
 
   return (
     <Modal
       title={t('invoiceEdit.lineTitle')}
-      width={520}
+      width={640}
       onClose={onClose}
       footer={
         <>
@@ -906,18 +906,19 @@ function LineForm({ line, nextSort, units, clientId, categories, onClose, onSave
             }}
             load={(text) => loadProducts(text, categoryId, clientId)}
           />
-          {productId && variantId && (
-            <ColourChips
-              productId={productId}
-              selectedVariantId={variantId}
-              onPick={(o) => {
-                setProduct(o)
-                setVariantId(o.opt.variantId)
-                setPrice(o.opt.price.toString())
-              }}
-            />
-          )}
         </Field>
+        {productId && variantId && (
+          <ColourSelect
+            asField
+            productId={productId}
+            selectedVariantId={variantId}
+            onPick={(o) => {
+              setProduct(o)
+              setVariantId(o.opt.variantId)
+              setPrice(o.opt.price.toString())
+            }}
+          />
+        )}
         <Field label={t('invoiceEdit.colQuantity')} required error={errors.quantity}>
           <input ref={qtyRef} className="input" inputMode="decimal" autoFocus value={quantity}
             onChange={(e) => setQuantity(numericInput(e.target.value))} onFocus={(e) => e.target.select()} />
@@ -926,25 +927,16 @@ function LineForm({ line, nextSort, units, clientId, categories, onClose, onSave
           <input className="input" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
         </Field>
         <Field label={t('invoiceEdit.unitOfMeasure')}>
-          <select className="input" value={unit} onChange={(e) => setUnit(e.target.value as UnitCode)}>
-            {units.map((u) => (
-              <option key={u.value} value={u.value}>{u.label}</option>
-            ))}
-          </select>
+          <Select value={unit} ariaLabel={t('invoiceEdit.unitOfMeasure')} onChange={(v) => setUnit(v as UnitCode)}
+            options={units.map((u) => ({ value: u.value, label: u.label }))} />
         </Field>
         <Field label={t('invoiceEdit.discountPercent')} error={errors.discount}>
           <input className="input" inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} />
         </Field>
         <Field label={t('invoiceEdit.category')}>
-          <select className="input" value={categoryId ?? ''} onChange={(e) => setCategoryId(e.target.value ? Number(e.target.value) : null)}>
-            <option value="">—</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label={t('common.order')}>
-          <input className="input" inputMode="numeric" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
+          <Select value={String(categoryId ?? '')} ariaLabel={t('invoiceEdit.category')}
+            onChange={(v) => setCategoryId(v ? Number(v) : null)}
+            options={[{ value: '', label: '—' }, ...categories.map((c) => ({ value: String(c.id), label: c.name }))]} />
         </Field>
         <div className="line-summary">
           <span>{t('invoiceEdit.sumLabel')} <b>{calc ? `${fmt2(calc.total)} ₸` : '—'}</b></span>

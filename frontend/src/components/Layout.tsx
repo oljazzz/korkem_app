@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { AccountModal } from './AccountModal'
 import { Icon, type IconName } from './Icon'
@@ -72,6 +72,11 @@ export function Layout() {
   const nav = NAV.filter((n) => !n.adminOnly || user?.role === 'ADMIN')
   useShortcuts()
   const { pathname } = useLocation()
+  const navType = useNavigationType()
+  // A new section opens at its top, as a new page would; Back keeps where you were
+  useEffect(() => {
+    if (navType !== 'POP') window.scrollTo(0, 0)
+  }, [pathname, navType])
   const page = pageName(pathname)
   usePageTitle(page && t(page))
   // Picking a theme here overrides the system setting from then on

@@ -3,7 +3,7 @@ import { api } from '../api'
 import type { Client, Unit, UnitCode } from '../api/types'
 import { calcLine, fmt, fmt2, fmtMoney, fmtPack, parseNum } from '../lib/format'
 import { Icon } from './Icon'
-import { ColourChips } from './ColourChips'
+import { ColourSelect } from './ColourSelect'
 import { boughtHint, loadProducts, type PickOption } from '../lib/productPick'
 import { Sheet, SheetSearch, Stepper } from './Sheet'
 import { useTranslation } from 'react-i18next'
@@ -187,9 +187,9 @@ export function ProductSheet({ units, clientId, initial, startPick, onSubmit, on
           <Stepper value={quantity} onChange={(v) => { setQuantity(v); setError(null) }} />
         </div>
         {error && <p className="field__error" role="alert">{error}</p>}
-        {/* Below the quantity: a long colour list loads late and must not push the stepper away */}
+        {/* Below the quantity: the colours load late and must not push the stepper away */}
         {pick.opt.variantId && (
-          <ColourChips productId={pick.opt.productId} selectedVariantId={pick.opt.variantId} onPick={choose} />
+          <ColourSelect productId={pick.opt.productId} selectedVariantId={pick.opt.variantId} onPick={choose} />
         )}
 
         <details className="pick-more" open={extrasChanged}>

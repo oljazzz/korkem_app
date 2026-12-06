@@ -263,6 +263,9 @@ input[type='checkbox']:checked {
 .combo__control.is-invalid { border-color: var(--danger); }
 .combo__input { flex: 1; min-width: 0; height: 100%; min-height: calc(var(--kr-control-m) - 2px); padding: 0 var(--kr-mu075); border: 0; outline: none; background: transparent; }
 .combo__clear, .combo__arrow { border: 0; background: none; padding: 0 var(--kr-mu075); color: var(--text-secondary); cursor: pointer; user-select: none; }
+/* Select (components/Select): a button in the search field's box, opening the same list */
+.combo__list.combo__list--up { top: auto; bottom: calc(100% + 4px); }
+.combo__button { color: var(--text); font: inherit; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .combo__list {
   position: absolute; z-index: 60; left: 0; right: 0; top: calc(100% + 4px); max-height: 300px; overflow-y: auto;
   margin: 0; padding: var(--kr-mu025) 0; list-style: none; border: 1px solid var(--border-strong); border-radius: var(--kr-radius-m); background: var(--surface); box-shadow: var(--kr-shadow-m);
@@ -491,7 +494,7 @@ input[type='checkbox']:checked {
 }
 .quick-add__product { min-width: 0; }
 .quick-add__colours { grid-column: 1 / -1; }
-.quick-add__colours .colour-chips { margin-top: 0; }
+.quick-add__colours .colour-select { margin-top: 0; max-width: 420px; }
 .quick-add__total { display: flex; align-items: center; min-height: var(--kr-control-m); font-weight: var(--kr-weight-bold); white-space: nowrap; }
 .line-summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--kr-mu050); padding-top: var(--kr-mu075); border-top: 1px solid var(--border); }
 
@@ -1027,10 +1030,9 @@ input[type='checkbox']:checked {
 }
 
 /* Colour chips under the product picker */
-.colour-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
-.colour-chips__label { font-size: var(--kr-font-03); color: var(--text-muted); margin-right: 2px; }
-.colour-chips .chip { min-height: 30px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--kr-radius-pill); font-size: var(--kr-font-03); }
-.colour-chips .chip + .chip { border-left: 1px solid var(--border-strong); }
+.colour-select { display: flex; align-items: center; gap: var(--kr-mu050); margin-top: var(--kr-mu050); }
+.colour-select__label { flex: none; font-size: var(--kr-font-03); color: var(--text-muted); }
+.colour-select .combo, .colour-select select.input { flex: 1; min-width: 0; }
 
 /* Sales report: colours folded under their product */
 .report-group__count { margin-left: 8px; padding: 0 6px; border-radius: var(--kr-radius-pill); background: var(--surface-sunken); font-size: var(--kr-font-02); font-weight: var(--kr-weight-semibold); color: var(--text-secondary); }
@@ -1134,7 +1136,8 @@ html.has-sheet, html.has-sheet body { overflow: hidden; }
 .pick-detail__meta { margin-top: 4px; font-size: var(--kr-font-04); color: var(--text-secondary); }
 .pick-detail__qty { display: flex; flex-direction: column; gap: var(--kr-mu050); }
 .pick-detail__delete { align-self: flex-start; color: var(--danger); }
-.pick-detail .colour-chips .chip { min-height: 40px; padding: 0 14px; font-size: var(--kr-font-04); }
+.pick-detail .colour-select { margin-top: 0; }
+.pick-detail .colour-select__label { font-size: var(--kr-font-04); }
 .pick-more { border: 1px solid var(--border); border-radius: var(--kr-radius-m); }
 .pick-more summary { min-height: 48px; display: flex; align-items: center; padding: 0 var(--kr-mu100); color: var(--text-secondary); font-weight: var(--kr-weight-semibold); cursor: pointer; }
 .pick-more__grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--kr-mu075); padding: 0 var(--kr-mu100) var(--kr-mu100); }
@@ -1515,6 +1518,9 @@ html.has-sheet, html.has-sheet body { overflow: hidden; }
 /* Calm screen, as in Gmail: the page width does not jump when a scrollbar appears,
    and the invoice totals line keeps two lines' room on phones, where it wraps */
 html { scrollbar-gutter: stable; }
+/* No rubber-band bounce on desktop: with it the sticky side menu slides with the page
+   at the top and bottom of every scroll. Phones keep it (and pull-to-refresh). */
+@media (min-width: 861px) { html, html:has(.page--editor) { overscroll-behavior-y: none; } }
 @media (max-width: 760px) { .list-summary, .kpis__note { min-height: 3em; } }
 /* The pager waits for the rows: under a short placeholder it would jump down when they arrive */
 .table-wrap:has(.skeleton-row) + .table-foot { display: none; }
