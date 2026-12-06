@@ -111,6 +111,14 @@
   --surface-selected: var(--kr-green-100);
   --surface-inverse: var(--kr-slate-800);
   --surface-inverse-hover: var(--kr-slate-700);
+  /* Side menu and phone tab bar: light in the light theme, so switching themes changes the whole screen */
+  --nav-bg: var(--kr-grey-000);
+  --nav-hover: var(--kr-grey-050);
+  --nav-active: var(--kr-grey-100);
+  --nav-text: var(--kr-grey-900);
+  --nav-text-muted: var(--kr-grey-700);
+  --nav-accent: var(--kr-green-700);
+  --nav-border: var(--kr-grey-100);
 
   --text: var(--kr-grey-900);
   --text-secondary: var(--kr-grey-700);
@@ -170,6 +178,13 @@
   --surface-selected: #23361c;
   --surface-inverse: #10131b;
   --surface-inverse-hover: var(--kr-slate-800);
+  --nav-bg: #10131b;
+  --nav-hover: var(--kr-slate-800);
+  --nav-active: var(--kr-slate-800);
+  --nav-text: var(--kr-slate-100);
+  --nav-text-muted: var(--kr-slate-400);
+  --nav-accent: var(--kr-green-400);
+  --nav-border: rgb(255 255 255 / 0.08);
 
   --text: var(--kr-slate-100);
   --text-secondary: var(--kr-slate-200);

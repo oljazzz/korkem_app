@@ -143,32 +143,32 @@ input[type='checkbox']:checked {
 .shell { display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100%; }
 .rail {
   position: sticky; top: 0; height: 100vh; min-width: 0; display: flex; flex-direction: column; gap: var(--kr-mu050);
-  padding: var(--kr-mu125) var(--kr-mu075); background: var(--surface-inverse); color: var(--text-on-inverse);
+  padding: var(--kr-mu125) var(--kr-mu075); background: var(--nav-bg); color: var(--nav-text); box-shadow: 1px 0 0 var(--nav-border);
 }
 .rail__brand { display: flex; align-items: center; gap: var(--kr-mu075); padding: var(--kr-mu025) var(--kr-mu050) var(--kr-mu125); text-decoration: none; color: inherit; }
 .rail__name { display: flex; flex-direction: column; font-size: var(--kr-font-06); font-weight: var(--kr-weight-bold); line-height: 1.15; }
-.rail__name small { font-size: var(--kr-font-02); font-weight: var(--kr-weight-regular); color: var(--text-on-inverse-muted); margin-top: 2px; }
+.rail__name small { font-size: var(--kr-font-02); font-weight: var(--kr-weight-regular); color: var(--nav-text-muted); margin-top: 2px; }
 .rail__nav { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
 .rail__link {
   position: relative; display: flex; align-items: center; gap: var(--kr-mu075); min-height: var(--kr-control-m); padding: 0 var(--kr-mu075);
-  border-radius: var(--kr-radius-m); color: var(--text-on-inverse-muted); text-decoration: none; font-size: var(--kr-font-05);
+  border-radius: var(--kr-radius-m); color: var(--nav-text-muted); text-decoration: none; font-size: var(--kr-font-05);
 }
-.rail__link:hover { background: var(--surface-inverse-hover); color: var(--text-on-inverse); }
+.rail__link:hover { background: var(--nav-hover); color: var(--nav-text); }
 /* Items switch at once and keep the text's weight. A fade (stalled while a heavy page renders) or a
    bolder word on every click left several items lit and the labels jumping when sections were clicked quickly */
-.rail__link.is-active { background: var(--surface-inverse-hover); color: var(--text-on-inverse); }
+.rail__link.is-active { background: var(--nav-active); color: var(--nav-text); }
 .rail__link.is-active::before {
   content: ''; position: absolute; left: calc(-1 * var(--kr-mu075)); top: 10px; bottom: 10px; width: 4px;
-  border-radius: 0 var(--kr-radius-m) var(--kr-radius-m) 0; background: var(--brand-accent);
+  border-radius: 0 var(--kr-radius-m) var(--kr-radius-m) 0; background: var(--nav-accent);
 }
-.rail__link.is-active svg { color: var(--brand-accent); }
-.rail__foot { border-top: 1px solid rgb(255 255 255 / 0.1); padding-top: var(--kr-mu075); display: flex; align-items: center; justify-content: space-between; gap: var(--kr-mu050); }
+.rail__link.is-active svg { color: var(--nav-accent); }
+.rail__foot { border-top: 1px solid var(--nav-border); padding-top: var(--kr-mu075); display: flex; align-items: center; justify-content: space-between; gap: var(--kr-mu050); }
 .rail__user { display: flex; align-items: center; gap: var(--kr-mu050); min-width: 0; }
 .rail__who { display: flex; flex-direction: column; font-weight: var(--kr-weight-semibold); font-size: var(--kr-font-04); min-width: 0; }
-.rail__who small { font-weight: var(--kr-weight-regular); font-size: var(--kr-font-02); color: var(--text-on-inverse-muted); }
+.rail__who small { font-weight: var(--kr-weight-regular); font-size: var(--kr-font-02); color: var(--nav-text-muted); }
 .rail__actions { display: flex; }
-.rail__actions .icon-btn { color: var(--text-on-inverse-muted); }
-.rail__actions .icon-btn:hover { background: var(--surface-inverse-hover); color: var(--text-on-inverse); }
+.rail__actions .icon-btn { color: var(--nav-text-muted); }
+.rail__actions .icon-btn:hover { background: var(--nav-hover); color: var(--nav-text); }
 .avatar {
   flex: none; display: inline-grid; place-items: center; width: var(--kr-mu200); height: var(--kr-mu200); border-radius: 50%;
   background: var(--kr-green-400); color: var(--kr-grey-900); font-weight: var(--kr-weight-bold); font-size: var(--kr-font-04);
@@ -694,16 +694,16 @@ input[type='checkbox']:checked {
     position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; height: var(--tabbar-h);
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    background: var(--surface-inverse); box-shadow: 0 -1px 0 rgb(255 255 255 / 0.06);
+    background: var(--nav-bg); box-shadow: 0 -1px 0 var(--nav-border);
   }
   .tabbar__link {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0;
-    border: 0; background: none; color: var(--text-on-inverse-muted); text-decoration: none; cursor: pointer;
+    border: 0; background: none; color: var(--nav-text-muted); text-decoration: none; cursor: pointer;
     font: inherit; font-size: var(--kr-font-02); font-weight: var(--kr-weight-semibold);
   }
   .tabbar__link span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
-  .tabbar__link.is-active { color: var(--text-on-inverse); }
-  .tabbar__link.is-active svg { color: var(--brand-accent); }
+  .tabbar__link.is-active { color: var(--nav-text); }
+  .tabbar__link.is-active svg { color: var(--nav-accent); }
   .tabbar__link:focus-visible { box-shadow: inset var(--focus-ring); }
   .tabbar__sheet {
     position: fixed; z-index: 41; right: 8px; bottom: calc(var(--tabbar-h) + 8px); min-width: 230px;
